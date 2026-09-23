@@ -1,12 +1,12 @@
 from logging.config import fileConfig
 
+from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from alembic import context
+import app.models  # noqa: F401 — garantiza que los modelos estén registrados
 
 # Importar Base y modelos para que Alembic los detecte en autogenerate
 from app.db.base import Base  # noqa: F401
-import app.models  # noqa: F401 — garantiza que los modelos estén registrados
 
 # Configuración de Alembic
 config = context.config

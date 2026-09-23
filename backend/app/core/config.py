@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import List
-
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -34,7 +32,7 @@ class Settings(BaseSettings):
 
     # ─── CORS ─────────────────────────────────────────────────────────────────
     # En producción, reemplazar con los dominios reales separados por coma
-    ALLOWED_ORIGINS: List[str] = [
+    ALLOWED_ORIGINS: list[str] = [
         "http://localhost",
         "http://localhost:5173",
         "http://localhost:3000",
