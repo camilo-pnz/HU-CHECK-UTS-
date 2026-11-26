@@ -1,1 +1,17 @@
-"""__init__ del paquete schemas. Los schemas Pydantic se agregarán en Sprint 2+."""
+"""Schemas Pydantic del proyecto HU-CHECK UTS."""
+
+from app.schemas.evaluation import (
+    FindingItem,
+    HallazgosPorSeveridad,
+    HUEvaluationRequest,
+    HUEvaluationResponse,
+    ScoresDimensiones,
+)
+
+__all__ = [
+    "HUEvaluationRequest",
+    "HUEvaluationResponse",
+    "FindingItem",
+    "ScoresDimensiones",
+    "HallazgosPorSeveridad",
+]

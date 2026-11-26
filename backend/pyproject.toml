@@ -15,10 +15,22 @@ select = [
     "ANN", # flake8-annotations (type hints)
 ]
 ignore = [
+    "E501",   # el formateador (ruff format) gestiona el ancho; textos largos en español son válidos
     "ANN101", # no anotar self
     "ANN102", # no anotar cls
     "ANN401", # Any permitido en casos específicos
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# Pruebas y migraciones: las anotaciones de tipos no aportan valor
+"tests/**" = ["ANN"]
+"alembic/**" = ["ANN"]
+"seed_dev.py" = ["ANN"]
+"scripts/**" = ["ANN"]
+
+[tool.ruff.lint.flake8-bugbear]
+# Dependencias de FastAPI en valores por defecto de parámetros (patrón idiomático)
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path", "fastapi.Body", "fastapi.Header"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]

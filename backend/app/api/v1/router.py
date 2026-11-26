@@ -1,14 +1,43 @@
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
-# A medida que se agreguen módulos (auth, proyectos, historias, etc.)
-# se importan y montan aquí con su prefix y tags.
-# Ejemplo:
-#   from app.api.v1.endpoints import auth, projects, stories
-#   router.include_router(auth.router, prefix="/auth", tags=["auth"])
+from app.api.v1.endpoints import (
+    analytics,
+    assistant,
+    auth,
+    evaluate,
+    exports,
+    projects,
+    reviews,
+    security_audit,
+    semantic,
+    stories,
+)
+from app.core.input_guard import blindar_entrada
 
-api_router = APIRouter()
+# Blindaje global: toda escritura pasa por el control de texto aleatorio, sin sentido e inyección
+api_router = APIRouter(dependencies=[Depends(blindar_entrada)])
+
+# Sprint 1: Motor de evaluacion standalone
+api_router.include_router(evaluate.router, tags=["evaluacion"])
+
+# Sprint 2: Auth + Proyectos + Historias
+api_router.include_router(auth.router)
+api_router.include_router(projects.router)
+api_router.include_router(stories.router)
+
+# Sprint 5: Similitud semántica y detección de duplicados
+api_router.include_router(semantic.router)
+
+# Sprint 6: Panel docente, valoración experta, métricas y exportación
+api_router.include_router(analytics.router)
+api_router.include_router(reviews.router)
+api_router.include_router(exports.router)
+
+# Sprint 7: IA Generativa desacoplada y Auditoría de Seguridad OWASP
+api_router.include_router(assistant.router)
+api_router.include_router(security_audit.router)
 
 
 @api_router.get("/ping", tags=["utils"])

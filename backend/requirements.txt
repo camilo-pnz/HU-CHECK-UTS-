@@ -10,6 +10,8 @@ psycopg2-binary==2.9.10
 # ─── Configuración y validación ───────────────────────────────────────────────
 pydantic==2.9.2
 pydantic-settings==2.6.1
+PyYAML==6.0.2
+
 
 # ─── Autenticación JWT ────────────────────────────────────────────────────────
 python-jose[cryptography]==3.3.0
@@ -23,6 +25,9 @@ spacy==3.7.6
 
 # ─── Semántica (Sprint 5+) ────────────────────────────────────────────────────
 sentence-transformers==3.1.1
+
+# ─── Exportación y Reportes (Sprint 6+) ────────────────────────────────────────
+openpyxl==3.1.5
 
 # ─── Pruebas ──────────────────────────────────────────────────────────────────
 pytest==8.3.3

@@ -21,6 +21,7 @@ target_metadata = Base.metadata
 def get_database_url() -> str:
     """Lee DATABASE_URL desde la configuración de la app (prioridad sobre alembic.ini)."""
     from app.core.config import settings
+
     return settings.DATABASE_URL
 
 
@@ -51,6 +52,8 @@ def run_migrations_online() -> None:
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
+            # Migraciones compatibles con SQLite (copia y reemplazo de tablas al alterarlas)
+            render_as_batch=connection.dialect.name == "sqlite",
         )
         with context.begin_transaction():
             context.run_migrations()

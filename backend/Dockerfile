@@ -17,6 +17,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --upgrade pip && pip install -r requirements.txt
 
+# Modelos de NLP dentro de la imagen: spaCy (motor de reglas) y Sentence Transformers
+# (similitud). El backend los carga sin red (local_files_only).
+RUN python -m spacy download es_core_news_md \
+    && python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('paraphrase-multilingual-MiniLM-L12-v2')"
+
 # ─── Etapa de desarrollo (hot-reload) ─────────────────────────────────────────
 FROM base AS development
 # El código se monta como volumen; uvicorn --reload detecta cambios
