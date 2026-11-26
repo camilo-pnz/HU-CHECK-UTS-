@@ -18,8 +18,8 @@ describe('App', () => {
     expect(screen.getByText('HU-CHECK UTS')).toBeInTheDocument()
   })
 
-  it('muestra el botón de comenzar evaluación', () => {
+  it('muestra el botón de evaluar historia', () => {
     renderWithProviders(<App />)
-    expect(screen.getByRole('button', { name: /comenzar evaluación/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /evaluar historia/i })).toBeInTheDocument()
   })
 })

@@ -1,107 +1,175 @@
-import { useQuery } from '@tanstack/react-query'
-
-interface HealthResponse {
-  status: string
-  version: string
-}
-
-async function fetchHealth(): Promise<HealthResponse> {
-  const res = await fetch('/api/health')
-  if (!res.ok) throw new Error('Backend no disponible')
-  return res.json()
-}
+import { useState, useEffect } from 'react'
+import { Navbar } from './components/Navbar'
+import { PlaygroundView } from './components/PlaygroundView'
+import { ProjectsView } from './components/ProjectsView'
+import { TeacherDashboard } from './components/TeacherDashboard'
+import { GuideView } from './components/GuideView'
+import { AuthModal } from './components/AuthModal'
+import { AIAssistantModal } from './components/AIAssistantModal'
+import { SprintRoadmapModal } from './components/SprintRoadmapModal'
+import { AccessibilityShortcutsModal } from './components/AccessibilityShortcutsModal'
+import { FloatingAccessibility } from './components/FloatingAccessibility'
+import { ToastContainer } from './components/Toast'
+import { SecurityBlockModal } from './components/SecurityBlockModal'
+import { useAppStore } from './store'
 
 export default function App() {
-  const { data: health, isLoading, isError } = useQuery({
-    queryKey: ['health'],
-    queryFn: fetchHealth,
-    retry: false,
-  })
+  const {
+    activeTab,
+    setActiveTab,
+    isRoadmapModalOpen,
+    closeRoadmapModal,
+    highContrastMode,
+    toggleHighContrast,
+    theme,
+    toggleTheme,
+    fontScale,
+    openAIAssistantModal,
+    openShortcutsModal,
+    isShortcutsModalOpen,
+    closeShortcutsModal,
+    user,
+  } = useAppStore()
+  const [storyDraft, setStoryDraft] = useState<{ text: string; criteria?: string[] } | null>(null)
+
+  const isTeacherOrAdmin = user?.role === 'DOCENTE' || user?.role === 'ADMIN'
+
+  // Si el usuario cambia de rol o intenta acceder directamente a docente sin permisos, redirigir a playground
+  useEffect(() => {
+    if (activeTab === 'teacher' && !isTeacherOrAdmin) {
+      setActiveTab('playground')
+    }
+  }, [activeTab, isTeacherOrAdmin, setActiveTab])
+
+  // Tema (oscuro institucional o claro) y alto contraste se aplican en <html> para que
+  // también los hereden los portales y la barra de desplazamiento.
+  useEffect(() => {
+    const root = document.documentElement
+    if (theme === 'oscuro') {
+      root.setAttribute('data-theme', 'oscuro')
+    } else {
+      root.removeAttribute('data-theme')
+    }
+  }, [theme])
+
+  // Tamaño del texto elegido en el botón de accesibilidad
+  useEffect(() => {
+    document.documentElement.style.setProperty('--escala', String(fontScale))
+  }, [fontScale])
+
+  useEffect(() => {
+    const root = document.documentElement
+    const body = document.body
+    if (highContrastMode) {
+      root.classList.add('high-contrast')
+      body.classList.add('high-contrast')
+    } else {
+      root.classList.remove('high-contrast')
+      body.classList.remove('high-contrast')
+    }
+  }, [highContrastMode])
+
+  // ─── Atajos de Teclado Globales (WCAG 2.1 AA) ─────────────────────────────
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Si el usuario presiona Alt combinado con teclas de navegación
+      if (e.altKey) {
+        if (e.key === '1') {
+          e.preventDefault()
+          setActiveTab('playground')
+        } else if (e.key === '2') {
+          e.preventDefault()
+          setActiveTab('projects')
+        } else if (e.key === '3') {
+          e.preventDefault()
+          if (isTeacherOrAdmin) {
+            setActiveTab('teacher')
+          }
+        } else if (e.key === '4') {
+          e.preventDefault()
+          setActiveTab('guide')
+        } else if (e.key.toLowerCase() === 'h') {
+          e.preventDefault()
+          toggleHighContrast()
+        } else if (e.key.toLowerCase() === 't') {
+          e.preventDefault()
+          toggleTheme()
+        } else if (e.key.toLowerCase() === 'i') {
+          e.preventDefault()
+          openAIAssistantModal()
+        } else if (e.key.toLowerCase() === 'k') {
+          e.preventDefault()
+          if (isShortcutsModalOpen) {
+            closeShortcutsModal()
+          } else {
+            openShortcutsModal()
+          }
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [
+    setActiveTab,
+    toggleHighContrast,
+    toggleTheme,
+    openAIAssistantModal,
+    openShortcutsModal,
+    closeShortcutsModal,
+    isShortcutsModalOpen,
+    isTeacherOrAdmin,
+  ])
+
+  const handleSaveToProject = (draft: { text: string; criteria?: string[] }) => {
+    setStoryDraft(draft)
+    setActiveTab('projects')
+  }
+
+  // Las vistas que todavía no se migran a la identidad UTS conservan su aspecto
+  // anterior dentro de .legacy-dark.
+  const esVistaAnterior = activeTab === 'guide'
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-8 relative overflow-hidden">
+    <div className="min-h-screen flex flex-col bg-papel text-tinta font-ui">
+      <Navbar />
 
-      {/* Fondo con gradiente y burbujas de color */}
-      <div className="absolute inset-0 -z-10">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-indigo-600/20 rounded-full blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-violet-600/10 rounded-full blur-2xl" />
-      </div>
-
-      {/* Tarjeta principal */}
-      <div className="glass-card max-w-2xl w-full text-center animate-fade-in-up">
-
-        {/* Logo / ícono */}
-        <div className="flex justify-center mb-6">
-          <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600
-                          flex items-center justify-center text-4xl shadow-2xl animate-pulse-glow">
-            ✅
+      <main className="flex-1 flex flex-col">
+        {activeTab === 'playground' && (
+          <PlaygroundView onSaveToProject={handleSaveToProject} />
+        )}
+        {activeTab === 'projects' && <ProjectsView initialStoryDraft={storyDraft} />}
+        {activeTab === 'teacher' && isTeacherOrAdmin && <TeacherDashboard />}
+        {esVistaAnterior && (
+          <div className="legacy-dark dark flex-1 bg-papel pb-16">
+            {activeTab === 'guide' && <GuideView />}
           </div>
+        )}
+      </main>
+
+      <footer className="border-t-tema border-linea bg-pie text-sobre-bosque-suave">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-9 gap-y-2 px-4 py-7 pl-20 text-[0.9375rem] sm:px-6 sm:pl-24 lg:px-8 lg:pl-24">
+          <b className="font-heading text-[1.0625rem] font-extrabold text-tinta">HU-CHECK UTS</b>
+          <span>Versión 0.7.0 · Sprint 7</span>
+          <span>Trabajo de Grado · Unidades Tecnológicas de Santander</span>
         </div>
+      </footer>
 
-        {/* Título */}
-        <h1 className="text-4xl font-extrabold tracking-tight mb-2
-                       bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">
-          HU-CHECK UTS
-        </h1>
-        <p className="text-surface-border text-lg mb-1 text-slate-300">
-          Evaluación inteligente de calidad de historias de usuario
-        </p>
-        <p className="text-sm text-slate-500 mb-8">
-          Universidad de Trabajo Social · Trabajo de Grado 2026-2
-        </p>
+      <FloatingAccessibility />
 
-        {/* Estado del backend */}
-        <div className="flex justify-center mb-8">
-          {isLoading && (
-            <span className="badge bg-yellow-500/20 text-yellow-300 border border-yellow-500/30">
-              <span className="w-2 h-2 rounded-full bg-yellow-400 animate-pulse" />
-              Conectando con el backend…
-            </span>
-          )}
-          {isError && (
-            <span className="badge bg-red-500/20 text-red-300 border border-red-500/30">
-              <span className="w-2 h-2 rounded-full bg-red-400" />
-              Backend no disponible (modo desarrollo)
-            </span>
-          )}
-          {health && (
-            <span className="badge bg-green-500/20 text-green-300 border border-green-500/30">
-              <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-              API conectada · v{health.version}
-            </span>
-          )}
-        </div>
-
-        {/* Sprint info */}
-        <div className="grid grid-cols-3 gap-4 mb-8">
-          {[
-            { label: 'Sprint Actual', value: '0', sub: 'Bases del proyecto' },
-            { label: 'Total Sprints', value: '8', sub: '~16 semanas' },
-            { label: 'Estado', value: 'En curso', sub: '2026-2' },
-          ].map((item) => (
-            <div key={item.label} className="rounded-xl bg-white/5 border border-white/10 p-4">
-              <p className="text-2xl font-bold text-blue-400">{item.value}</p>
-              <p className="text-xs font-medium text-slate-300">{item.label}</p>
-              <p className="text-xs text-slate-500">{item.sub}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* CTA */}
-        <button
-          id="btn-start"
-          className="btn-primary"
-          onClick={() => alert('¡El proyecto está en construcción! Sprint 1 próximamente.')}
-        >
-          Comenzar evaluación →
-        </button>
+      {/* Modales y avisos globales: aún con el aspecto anterior */}
+      <div className="legacy-dark dark contents">
+        <AuthModal />
+        <AIAssistantModal
+          onApplyImprovedStory={(improvedText, suggestedCriteria) => {
+            handleSaveToProject({ text: improvedText, criteria: suggestedCriteria })
+          }}
+        />
+        <SprintRoadmapModal isOpen={isRoadmapModalOpen} onClose={closeRoadmapModal} />
+        <AccessibilityShortcutsModal />
+        <ToastContainer />
+        <SecurityBlockModal />
       </div>
-
-      {/* Footer */}
-      <p className="mt-8 text-xs text-slate-600 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
-        Sprint 0 · Bases del proyecto · HU-CHECK UTS © 2026
-      </p>
     </div>
   )
 }
