@@ -55,3 +55,14 @@ Thumbs.db
 # ─── Logs ─────────────────────────────────────────────────────────────────────
 *.log
 logs/
+
+# Bases de datos locales (contienen usuarios y datos de prueba)
+*.db
+*.sqlite3
+
+# Salidas sueltas de scripts locales
+/Base
+/Validando
+
+# Artefactos de diseño locales
+.impeccable/
