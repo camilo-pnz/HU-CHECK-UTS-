@@ -79,6 +79,8 @@ Antes del Sprint 0 deben cerrarse con la docente:
 - Los usuarios piloto (cursos, docentes, estudiantes, fechas).
 - El responsable de la operación posterior al proyecto.
 
+> **Nota de Formalización:** Las especificaciones de la rúbrica v1.2.0, el corpus piloto y la política de tratamiento de datos (Ley 1581 de 2012) se encuentran formalizadas en [HU-CHECK_UTS_Rubrica_Corpus_Politica_Datos.md](./HU-CHECK_UTS_Rubrica_Corpus_Politica_Datos.md).
+
 ---
 
 *Documento generado a partir de "HU-CHECK UTS — Alcance y Requerimientos" (versión de formulación, agosto de 2026).*

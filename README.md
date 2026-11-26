@@ -127,14 +127,6 @@ HU-CHECK-UTS/
 
 ---
 
-## Ramas de trabajo
-
-| Rama | Propósito |
-|---|---|
-| `main` | Código estable / entregable |
-| `develop` | Integración de features |
-| `feature/<nombre>` | Nueva funcionalidad |
-| `fix/<nombre>` | Corrección de errores |
 
 ---
 
@@ -147,9 +139,10 @@ Una vez levantado el backend, la documentación interactiva está disponible en:
 
 ---
 
-## Hoja de Ruta
+## Documentación del Proyecto y Hoja de Ruta
 
-Ver [HU-CHECK_UTS_Hoja_de_Ruta.md](./HU-CHECK_UTS_Hoja_de_Ruta.md) para el roadmap completo por sprint.
+- [HU-CHECK_UTS_Hoja_de_Ruta.md](./HU-CHECK_UTS_Hoja_de_Ruta.md): Roadmap completo y alcance técnico por cada uno de los 8 Sprints.
+- [HU-CHECK_UTS_Rubrica_Corpus_Politica_Datos.md](./HU-CHECK_UTS_Rubrica_Corpus_Politica_Datos.md): Informe técnico de la Rúbrica v1.2.0 (pesos y reglas INVEST), Corpus de validación piloto y Política de Tratamiento de Datos (Ley 1581 de 2012).
 
 ---
 
@@ -162,4 +155,4 @@ Ver [HU-CHECK_UTS_Hoja_de_Ruta.md](./HU-CHECK_UTS_Hoja_de_Ruta.md) para el roadm
 
 ---
 
-*HU-CHECK UTS © 2026 — Universidad de Trabajo Social. Proyecto académico.*
+*HU-CHECK UTS © 2026 — Universitaria Tecnologica de Santander. Proyecto académico.*
