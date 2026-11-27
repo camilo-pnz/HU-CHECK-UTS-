@@ -14,7 +14,7 @@ from app.db.base import Base
 if TYPE_CHECKING:
     from app.models.evaluation import EvaluationResult
     from app.models.expert_review import ExpertReview
-    from app.models.project import Project
+    from app.models.project import Project, ProjectRequirement
     from app.models.user import User
 
 
@@ -42,6 +42,10 @@ class UserStory(Base):
     author_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     # Último usuario que modificó la historia (permite distinguir ediciones de docente/estudiante)
     last_editor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    # Requerimiento del docente que esta HU desglosa (opcional, Sprint 8)
+    requirement_id: Mapped[int | None] = mapped_column(
+        ForeignKey("project_requirements.id"), nullable=True, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
     )
@@ -61,6 +65,9 @@ class UserStory(Base):
     )
     last_editor: Mapped[User | None] = relationship(  # type: ignore[name-defined]
         "User", foreign_keys=[last_editor_id]
+    )
+    requirement: Mapped[ProjectRequirement | None] = relationship(  # type: ignore[name-defined]
+        "ProjectRequirement", back_populates="stories"
     )
     acceptance_criteria: Mapped[list[AcceptanceCriteria]] = relationship(
         "AcceptanceCriteria",

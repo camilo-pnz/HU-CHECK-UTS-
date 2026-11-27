@@ -9,6 +9,7 @@ from app.api.v1.endpoints import (
     evaluate,
     exports,
     projects,
+    requirements,
     reviews,
     security_audit,
     semantic,
@@ -38,6 +39,9 @@ api_router.include_router(exports.router)
 # Sprint 7: IA Generativa desacoplada y Auditoría de Seguridad OWASP
 api_router.include_router(assistant.router)
 api_router.include_router(security_audit.router)
+
+# Sprint 8: Requerimientos del docente desglosados en historias de usuario
+api_router.include_router(requirements.router)
 
 
 @api_router.get("/ping", tags=["utils"])

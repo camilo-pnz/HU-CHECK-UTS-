@@ -9,7 +9,7 @@ from app.api.deps import CurrentUser, get_db
 from app.api.permisos import proyecto_para_trabajar, proyecto_visible
 from app.core.sanitizer import sanitize_text
 from app.models.evaluation import EvaluationResult
-from app.models.project import Project
+from app.models.project import Project, ProjectRequirement
 from app.models.story import AcceptanceCriteria, StoryStatus, UserStory
 from app.models.user import User, UserRole
 from app.nlp.evaluator import build_explicacion, evaluate
@@ -41,6 +41,18 @@ def _historia(
             raise HTTPException(status_code=404, detail="Historia no encontrada.") from None
         raise
     return story, project
+
+
+def _requerimiento_del_proyecto(db: Session, requirement_id: int | None, project_id: int) -> None:
+    """El requerimiento enlazado debe existir y pertenecer al mismo proyecto que la HU."""
+    if requirement_id is None:
+        return
+    req = db.get(ProjectRequirement, requirement_id)
+    if req is None or req.project_id != project_id:
+        raise HTTPException(
+            status_code=422,
+            detail="`requirement_id` debe ser un requerimiento de este mismo proyecto.",
+        )
 
 
 _ESTADO_POR_BANDA = {
@@ -127,6 +139,7 @@ def create_story(
     db: Session = Depends(get_db),
 ) -> dict:
     proyecto_para_trabajar(db, project_id, current_user)
+    _requerimiento_del_proyecto(db, body.requirement_id, project_id)
 
     clean_title = sanitize_text(body.title)
     clean_text = sanitize_text(body.text)
@@ -137,6 +150,7 @@ def create_story(
         project_id=project_id,
         author_id=current_user.id,
         last_editor_id=current_user.id,
+        requirement_id=body.requirement_id,
         status=StoryStatus.SUBMITTED,
     )
     db.add(story)
@@ -222,6 +236,9 @@ def update_story(
     story, _ = _historia(db, story_id, current_user, trabajar=True)
 
     texto_anterior = story.text
+    if "requirement_id" in body.model_fields_set:
+        _requerimiento_del_proyecto(db, body.requirement_id, story.project_id)
+        story.requirement_id = body.requirement_id
     if body.title is not None:
         story.title = sanitize_text(body.title)
     if body.text is not None:

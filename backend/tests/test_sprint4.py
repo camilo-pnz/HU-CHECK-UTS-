@@ -198,8 +198,8 @@ def test_api_health_v0_4_0():
     resp = client.get("/api/health")
     assert resp.status_code == 200
     data = resp.json()
-    assert data["version"] in ("0.4.0", "0.5.0", "0.6.0", "0.7.0")
-    assert data["sprint"] in (4, 5, 6, 7)
+    assert data["version"] in ("0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0")
+    assert data["sprint"] in (4, 5, 6, 7, 8)
 
 
 def test_api_evaluate_con_criterios_y_plantillas():

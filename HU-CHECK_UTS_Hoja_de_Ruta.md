@@ -47,7 +47,8 @@ Herramienta inteligente para la evaluación de calidad de historias de usuario e
 | **5** | 2 semanas | Similitud semántica, calibración de umbral, decisión humana | Sentence Transformers; revisión humana obligatoria |
 | **6** | 2 semanas | Panel docente, valoración experta, métricas, reportes, exportaciones | React + gráficas; exportación CSV/XLSX |
 | **7** | 2 semanas | IA generativa opcional, seguridad, accesibilidad, rendimiento, operación | Ollama/API opcional; checklist OWASP; pruebas de teclado/foco/contraste |
-| **8** | 1 semana | Validación, correcciones, manuales, demostración, entrega final | pytest/Vitest/Playwright de regresión; documentación final |
+| **8** | 1 semana | Alineación Scrum (revisión con el Scrum Master): alcance declarado, pestañas «Constructor» y «Producto Backlog», requerimientos del docente desglosados en historias de usuario (ver `docs/CORRECCIONES_SCRUM_MASTER.md`) | FastAPI + Alembic; React; pytest |
+| **9** | 1 semana | Validación, correcciones, manuales, demostración, entrega final | pytest/Vitest/Playwright de regresión; documentación final |
 
 **Total: 16 semanas (~4 meses)**, coherente con el periodo académico 2026-2.
 

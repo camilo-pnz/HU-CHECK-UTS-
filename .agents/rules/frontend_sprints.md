@@ -6,10 +6,9 @@ En el proyecto **HU-CHECK UTS**, ningún Sprint se da por completado únicamente
 ## Checklist de Cierre de Sprint en Frontend
 Al finalizar cada Sprint según la hoja de ruta:
 1. **Indicador de Sprint y Versión:**
-   - Actualizar el badge de Sprint actual en la barra de navegación (`Navbar.tsx`).
    - Actualizar el pie de página (`App.tsx`) con el número de sprint y su entregable.
    - Mantener sincronizado el endpoint `/api/health` con el número y título del sprint activo.
-   - Reflejar el estado en el modal de Hoja de Ruta (`SprintRoadmapModal.tsx`).
+   - La barra de navegación (`Navbar.tsx`) ya no muestra el sprint: muestra el led de estado de la base de datos (`base_datos` del health). El modal de hoja de ruta se retiró en el Sprint 8.
 2. **Visualización de Capacidades Nuevas:**
    - Incorporar en el `EvaluationDashboard.tsx` o en los paneles correspondientes los nuevos indicadores (p. ej. explicabilidad de puntajes, métricas, sugerencias o análisis semántico).
 3. **Presets y Ejemplos de Prueba Rápida:**

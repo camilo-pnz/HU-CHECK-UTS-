@@ -145,8 +145,11 @@ def test_criterios_docente_y_ultimo_editor() -> None:
         assert r.status_code == 200, r.text
         filas = list(csv.reader(io.StringIO(r.text.lstrip("﻿"))))
         cab, fila = filas[0], filas[1]
-        assert cab[-3:] == ["Rol Autor", "Última Edición Por", "Criterios Docente (Cant)"]
-        assert fila[-3].strip() == "Estudiante" and fila[-1] == "1"
+        # Por nombre de columna: el Sprint 8 agregó «Requerimiento» al final
+        for nombre in ("Rol Autor", "Última Edición Por", "Criterios Docente (Cant)"):
+            assert nombre in cab
+        assert fila[cab.index("Rol Autor")].strip() == "Estudiante"
+        assert fila[cab.index("Criterios Docente (Cant)")] == "1"
 
         r = client.get(f"/api/v1/exports/projects/{pid}/xlsx", headers=_h(docente))
         assert r.status_code == 200, r.text

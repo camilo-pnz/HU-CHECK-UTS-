@@ -206,8 +206,8 @@ def test_api_health_v0_6_0() -> None:
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "ok"
-    assert data["version"] in ("0.6.0", "0.7.0")
-    assert data["sprint"] in (6, 7)
+    assert data["version"] in ("0.6.0", "0.7.0", "0.8.0")
+    assert data["sprint"] in (6, 7, 8)
 
 
 def test_analytics_service_empty_project(db: Session, estudiante_user: User) -> None:
@@ -401,7 +401,7 @@ def test_export_json_endpoint(
     )
     assert resp.status_code == 200
     data = resp.json()
-    assert data["metadata"]["version"] in ("0.6.0", "0.7.0")
+    assert data["metadata"]["version"] in ("0.6.0", "0.7.0", "0.8.0")
     assert data["project"]["name"] == test_project.name
     assert "analytics" in data
     assert len(data["stories"]) == 3

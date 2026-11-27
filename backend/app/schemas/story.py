@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.story import StoryStatus
 from app.schemas.evaluation import HUEvaluationResponse
+from app.schemas.requirement import RequirementSummary
 from app.schemas.review import ExpertReviewOut
 
 
@@ -57,6 +58,9 @@ class StoryCreate(BaseModel):
     title: str = Field(..., min_length=5, max_length=500)
     text: str = Field(..., min_length=10, max_length=4000)
     acceptance_criteria: list[AcceptanceCriteriaCreate] = Field(default_factory=list, max_length=30)
+    requirement_id: int | None = Field(
+        default=None, description="Requerimiento del proyecto que esta HU desglosa (opcional)"
+    )
 
 
 class StoryUpdate(BaseModel):
@@ -70,6 +74,8 @@ class StoryUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=5, max_length=500)
     text: str | None = Field(default=None, min_length=10, max_length=4000)
     acceptance_criteria: list[AcceptanceCriteriaCreate] | None = Field(default=None, max_length=30)
+    # Enviar `null` desvincula la HU del requerimiento; omitir el campo lo deja igual
+    requirement_id: int | None = None
 
 
 class StoryOut(BaseModel):
@@ -80,6 +86,8 @@ class StoryOut(BaseModel):
     status: StoryStatus
     project_id: int
     author_id: int
+    requirement_id: int | None = None
+    requirement: RequirementSummary | None = None
     created_at: datetime
     updated_at: datetime
     acceptance_criteria: list[AcceptanceCriteriaOut] = []

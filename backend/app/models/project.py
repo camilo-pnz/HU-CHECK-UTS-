@@ -6,7 +6,7 @@ import enum
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, Text
+from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -70,6 +70,13 @@ class Project(Base):
         order_by="ProjectCriterion.order",
     )
 
+    requirements: Mapped[list[ProjectRequirement]] = relationship(
+        "ProjectRequirement",
+        back_populates="project",
+        cascade="all, delete-orphan",
+        order_by="ProjectRequirement.order",
+    )
+
     def __repr__(self) -> str:
         return f"<Project id={self.id} name={self.name!r} status={self.status}>"
 
@@ -86,3 +93,51 @@ class ProjectCriterion(Base):
     created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
 
     project: Mapped[Project] = relationship("Project", back_populates="general_criteria")
+
+
+class RequirementType(str, enum.Enum):
+    FUNCIONAL = "FUNCIONAL"
+    NO_FUNCIONAL = "NO_FUNCIONAL"
+
+
+class RequirementPriority(str, enum.Enum):
+    ALTA = "ALTA"
+    MEDIA = "MEDIA"
+    BAJA = "BAJA"
+
+
+class ProjectRequirement(Base):
+    """
+    Requerimiento del proyecto definido por el docente (Sprint 8). El estudiante lo desglosa
+    en historias de usuario: cada HU puede enlazarse a un requerimiento (`requirement_id`).
+    """
+
+    __tablename__ = "project_requirements"
+    __table_args__ = (
+        UniqueConstraint("project_id", "code", name="uq_project_requirements_project_code"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"), nullable=False, index=True)
+    code: Mapped[str] = mapped_column(String(20), nullable=False)
+    # Se guardan como texto (no Enum nativo) para no crear tipos en PostgreSQL
+    type: Mapped[str] = mapped_column(String(20), nullable=False, default="FUNCIONAL")
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    priority: Mapped[str] = mapped_column(String(10), nullable=False, default="MEDIA")
+    order: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+        nullable=False,
+    )
+
+    project: Mapped[Project] = relationship("Project", back_populates="requirements")
+    stories: Mapped[list[UserStory]] = relationship(  # type: ignore[name-defined]
+        "UserStory", back_populates="requirement"
+    )

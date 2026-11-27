@@ -59,6 +59,12 @@ def _criterios_docente(story: Any) -> list[Any]:
     return [ac for ac in story.acceptance_criteria if ac.by_teacher]
 
 
+def _requerimiento_visible(story: Any) -> str:
+    """«RF-01 · Título» del requerimiento que desglosa la HU, o vacío si no tiene."""
+    req = getattr(story, "requirement", None)
+    return f"{req.code} · {req.title}" if req else ""
+
+
 def export_project_to_csv(project_id: int, db: Session) -> str:
     """
     Genera el contenido CSV con BOM UTF-8 para compatibilidad universal con Excel.
@@ -105,6 +111,7 @@ def export_project_to_csv(project_id: int, db: Session) -> str:
         "Rol Autor",
         "Última Edición Por",
         "Criterios Docente (Cant)",
+        "Requerimiento",
     ]
     writer.writerow(headers)
 
@@ -161,6 +168,7 @@ def export_project_to_csv(project_id: int, db: Session) -> str:
             _rol_visible(s.author),
             _editor_visible(s),
             len(_criterios_docente(s)),
+            _requerimiento_visible(s),
         ]
         writer.writerow([celda_segura(v) for v in row])
 
@@ -227,6 +235,7 @@ def export_project_to_xlsx(project_id: int, db: Session) -> bytes:
         "Rol Autor",
         "Última Edición Por",
         "N° Criterios Docente",
+        "Requerimiento",
     ]
 
     ws_backlog.append(headers)
@@ -285,6 +294,7 @@ def export_project_to_xlsx(project_id: int, db: Session) -> bytes:
             _rol_visible(s.author),
             _editor_visible(s),
             len(_criterios_docente(s)),
+            _requerimiento_visible(s),
         ]
         row_data = [celda_segura(v) for v in row_data]
         ws_backlog.append(row_data)
@@ -497,6 +507,9 @@ def export_project_to_json(project_id: int, db: Session) -> dict[str, Any]:
                 "last_editor": s.last_editor.full_name if s.last_editor else None,
                 "last_editor_role": _rol_visible(s.last_editor) if s.last_editor else None,
                 "created_at": s.created_at.isoformat(),
+                "requirement": {"id": s.requirement.id, "code": s.requirement.code}
+                if s.requirement
+                else None,
                 "acceptance_criteria": [
                     {
                         "id": ac.id,
@@ -532,8 +545,8 @@ def export_project_to_json(project_id: int, db: Session) -> dict[str, Any]:
     return {
         "metadata": {
             "herramienta": "HU-CHECK UTS",
-            "version": "0.7.0",
-            "sprint": 7,
+            "version": "0.8.0",
+            "sprint": 8,
             "tipo_reporte": "Exportación Integral de Proyecto y Backlog",
         },
         "project": {
@@ -543,6 +556,17 @@ def export_project_to_json(project_id: int, db: Session) -> dict[str, Any]:
             "owner": project.owner.full_name if project.owner else None,
             "general_criteria": [
                 {"order": c.order, "description": c.description} for c in project.general_criteria
+            ],
+            "requirements": [
+                {
+                    "code": r.code,
+                    "type": r.type,
+                    "title": r.title,
+                    "description": r.description,
+                    "priority": r.priority,
+                    "stories": sum(1 for st in project.stories if st.requirement_id == r.id),
+                }
+                for r in project.requirements
             ],
             "created_at": project.created_at.isoformat(),
         },

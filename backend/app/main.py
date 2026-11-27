@@ -4,7 +4,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 import app.models.evaluation  # noqa: F401
 import app.models.expert_review  # noqa: F401
@@ -19,6 +21,7 @@ from app.core.body_limit import LimiteCuerpoMiddleware
 from app.core.config import settings
 from app.core.rate_limit import RateLimitMiddleware
 from app.core.security_headers import SecurityHeadersMiddleware
+from app.db.session import engine
 from app.nlp.similarity import modelo_de_similitud_activo, precargar_modelo_en_segundo_plano
 
 
@@ -36,7 +39,7 @@ app = FastAPI(
         "API para la evaluación inteligente de calidad de historias de usuario "
         "en proyectos académicos de software."
     ),
-    version="0.7.0",
+    version="0.8.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -62,16 +65,29 @@ app.include_router(api_router, prefix="/api/v1")
 
 
 # ─── Health check ────────────────────────────────────────────────────────────
+def base_datos_activa() -> bool:
+    """True si la base de datos responde a una consulta mínima (lo muestra el «led» del frontend)."""
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return True
+    except Exception:  # noqa: BLE001 — cualquier fallo de conexión es «inactiva»
+        return False
+
+
 @app.get("/health", tags=["health"])
 @app.get("/api/health", tags=["health"])
 async def health_check() -> dict:
     """Endpoint de salud para monitoreo y CI."""
+    bd_activa = await run_in_threadpool(base_datos_activa)
     return {
         "status": "ok",
-        "version": "0.7.0",
-        "sprint": 7,
-        "sprint_title": "IA Generativa Opcional, Seguridad & Accesibilidad",
-        # El frontend muestra los accesos demo de 1 clic solo si está activo
+        # Estado de la base de datos: el frontend lo muestra como un led verde o rojo
+        "base_datos": "activa" if bd_activa else "inactiva",
+        "version": "0.8.0",
+        "sprint": 8,
+        "sprint_title": "Alineación Scrum: Constructor, Producto Backlog y Requerimientos",
+        # El selector oculto de cuentas de prueba (Ctrl + Alt + -) solo funciona si está activo
         "demo_mode": settings.demo_activo,
         # spacy_es_core_news_md = respaldo menos preciso (falta el modelo de Sentence Transformers)
         "modelo_similitud": modelo_de_similitud_activo(),

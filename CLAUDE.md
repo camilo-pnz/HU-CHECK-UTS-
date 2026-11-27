@@ -64,7 +64,7 @@ CI (`.github/workflows/ci.yml`): backend = descarga de modelos (spaCy y Sentence
 
 ## Reglas del proyecto
 
-De `.agents/rules/frontend_sprints.md`: ningún sprint está cerrado sólo con backend. Al cerrar un sprint hay que actualizar el frontend en el mismo cambio: badge de sprint en `Navbar.tsx`, pie en `App.tsx`, `SprintRoadmapModal.tsx`, `/api/health` (sprint y título en `main.py`), presets de 1 clic en `PlaygroundView.tsx`, y `GuideView.tsx` con pesos y reglas vigentes. Verificar con `npx tsc --noEmit` y `npm run build`.
+De `.agents/rules/frontend_sprints.md`: ningún sprint está cerrado sólo con backend. Al cerrar un sprint hay que actualizar el frontend en el mismo cambio: pie en `App.tsx`, `/api/health` (sprint y título en `main.py`; la barra superior ya no tiene badge de sprint sino el led de la base de datos, `base_datos` del health), presets de 1 clic en `PlaygroundView.tsx`, y `GuideView.tsx` con pesos y reglas vigentes. Verificar con `npx tsc --noEmit` y `npm run build`.
 
 ## Datos y documentos
 

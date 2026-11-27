@@ -84,12 +84,18 @@ def init_db() -> None:
                             )
                         )
 
-            # Columnas de la fase de criterios docentes (bases creadas antes de la migración)
-            añadidos = {
-                "user_stories": ("last_editor_id", "INTEGER REFERENCES users(id)"),
-                "acceptance_criteria": ("by_teacher", "BOOLEAN NOT NULL DEFAULT FALSE"),
-            }
-            for tabla, (col, ddl) in añadidos.items():
+            # Columnas añadidas después de crear la base (criterios docentes y requerimientos,
+            # Sprint 8), para bases creadas antes de su migración
+            añadidos = [
+                ("user_stories", "last_editor_id", "INTEGER REFERENCES users(id)"),
+                ("acceptance_criteria", "by_teacher", "BOOLEAN NOT NULL DEFAULT FALSE"),
+                (
+                    "user_stories",
+                    "requirement_id",
+                    "INTEGER REFERENCES project_requirements(id)",
+                ),
+            ]
+            for tabla, col, ddl in añadidos:
                 if tabla in inspector.get_table_names():
                     existentes = [c["name"] for c in inspector.get_columns(tabla)]
                     if col not in existentes:
