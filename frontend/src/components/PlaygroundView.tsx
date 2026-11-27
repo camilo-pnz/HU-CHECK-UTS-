@@ -16,7 +16,8 @@ import { SemanticComparator } from './SemanticComparator'
 import { AIEvaluationView } from './AIEvaluationView'
 import { HybridEvaluationView } from './HybridEvaluationView'
 import { ResultadoEvaluacion } from './ResultadoEvaluacion'
-import { ChevronDown, Loader2, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, Loader2, Minus, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { ALCANCE_RESUMEN_HACE, ALCANCE_RESUMEN_NO_HACE } from '../alcance'
 
 // Plantillas Rápidas de 1 Clic (Figma Presets)
 const QUICK_TEMPLATES = [
@@ -449,7 +450,7 @@ export const PlaygroundView: React.FC<Props> = () => {
     <div className="mx-auto w-full max-w-[1280px] px-4 pb-16 pt-10 sm:px-6 lg:px-8">
       <header>
         <h1 className="text-[clamp(2.1rem,4.2vw,3rem)] font-extrabold leading-[1.08] tracking-[-0.02em]">
-          Evaluador de historias
+          Constructor de historias
         </h1>
         <span aria-hidden="true" className="mt-3.5 block h-[5px] w-14 rounded-[3px] bg-limon" />
         <p className="mt-4 max-w-[60ch] text-[1.1875rem] leading-relaxed text-tinta-suave">
@@ -458,9 +459,56 @@ export const PlaygroundView: React.FC<Props> = () => {
         </p>
       </header>
 
+      {/* Alcance declarado (Sprint 8, corrección C-01 del Scrum Master) */}
+      <section
+        aria-labelledby="titulo-alcance"
+        className="tarjeta mt-7 grid gap-x-10 gap-y-4 p-5 sm:p-6 md:grid-cols-2"
+      >
+        <h2 id="titulo-alcance" className="text-[1.15rem] font-extrabold tracking-[-0.01em] md:col-span-2">
+          Qué hace y qué no hace el Constructor
+        </h2>
+        <div>
+          <p className="font-heading text-sm font-bold text-tinta">Hace</p>
+          <ul className="mt-2 space-y-1.5 text-[0.9375rem] leading-snug text-tinta-suave">
+            {ALCANCE_RESUMEN_HACE.map((t) => (
+              <li key={t} className="flex gap-2">
+                <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-enlace" />
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <p className="font-heading text-sm font-bold text-tinta">No hace</p>
+          <ul className="mt-2 space-y-1.5 text-[0.9375rem] leading-snug text-tinta-suave">
+            {ALCANCE_RESUMEN_NO_HACE.map((t) => (
+              <li key={t} className="flex gap-2">
+                <Minus aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-tinta-suave" />
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="md:col-span-2">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('guide')
+              window.setTimeout(
+                () => document.getElementById('alcance')?.scrollIntoView({ block: 'start' }),
+                50
+              )
+            }}
+            className="font-heading text-sm font-semibold text-enlace underline underline-offset-[3px]"
+          >
+            Ver el alcance completo en la Guía
+          </button>
+        </p>
+      </section>
+
       <div
         role="tablist"
-        aria-label="Herramientas del evaluador"
+        aria-label="Herramientas del constructor"
         className="mt-8 flex gap-6 border-b-tema border-linea"
       >
         {pestana('evaluator', 'Evaluar una historia')}

@@ -48,6 +48,37 @@ export interface ProjectCriterion {
   order: number
 }
 
+// ─── Sprint 8: Requerimientos del docente ────────────────────────────────────
+
+export type RequirementType = 'FUNCIONAL' | 'NO_FUNCIONAL'
+export type RequirementPriority = 'ALTA' | 'MEDIA' | 'BAJA'
+
+export interface RequirementSummary {
+  id: number
+  code: string
+  title: string
+}
+
+export interface Requirement extends RequirementSummary {
+  project_id: number
+  type: RequirementType
+  description: string | null
+  priority: RequirementPriority
+  order: number
+  created_by_id: number | null
+  created_at: string
+  updated_at: string
+  stories_count: number
+}
+
+export interface RequirementInput {
+  code?: string
+  type: RequirementType
+  title: string
+  description?: string | null
+  priority: RequirementPriority
+}
+
 export interface ScoresDimensiones {
   estructura: number
   claridad: number
@@ -175,6 +206,8 @@ export interface Story {
   status: StoryStatus
   project_id: number
   author_id: number
+  requirement_id?: number | null
+  requirement?: RequirementSummary | null
   created_at: string
   updated_at: string
   acceptance_criteria: AcceptanceCriteria[]

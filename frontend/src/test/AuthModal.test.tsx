@@ -3,7 +3,6 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthModal } from '../components/AuthModal'
 import { useAppStore } from '../store'
-import { healthApi } from '../api'
 
 const salud = vi.hoisted(() => ({ demo_mode: false }))
 
@@ -47,18 +46,13 @@ describe('AuthModal (registro seguro, S1)', () => {
     expect(screen.getByLabelText(/código de invitación/i)).toBeInTheDocument()
   })
 
-  it('oculta las cuentas demo si el backend no está en modo demo', async () => {
-    abrirRegistro()
-    // Esperar a que el modal conozca el estado del backend antes de comprobar la ausencia
-    await waitFor(() => expect(healthApi.check).toHaveBeenCalled())
-    expect(screen.queryByText(/cuentas de prueba/i)).not.toBeInTheDocument()
-    expect(screen.queryByText(/postgres/i)).not.toBeInTheDocument()
-  })
-
-  it('muestra las cuentas demo en modo demo, sin revelar contraseñas', async () => {
+  it('no muestra accesos a cuentas demo en el login, ni siquiera en modo demo', async () => {
     salud.demo_mode = true
     abrirRegistro()
-    expect(await screen.findByText(/cuentas de prueba/i)).toBeInTheDocument()
+    // El login ya no consulta el modo demo: las cuentas de prueba solo se abren con el atajo oculto
+    await waitFor(() => expect(screen.getByLabelText(/rol en el proyecto/i)).toBeInTheDocument())
+    expect(screen.queryByText(/cuentas de prueba/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/demo/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/postgres/i)).not.toBeInTheDocument()
   })
 })

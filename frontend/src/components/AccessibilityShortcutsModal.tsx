@@ -22,8 +22,8 @@ export const AccessibilityShortcutsModal: React.FC = () => {
   if (!isShortcutsModalOpen) return null
 
   const shortcuts = [
-    { key: 'Alt + 1', description: 'Navegar al Evaluador Playground de Historias', icon: <Layers className="w-4 h-4 text-emerald-500" /> },
-    { key: 'Alt + 2', description: 'Navegar a Gestión de Proyectos y Backlogs', icon: <FileText className="w-4 h-4 text-blue-500" /> },
+    { key: 'Alt + 1', description: 'Ir al Constructor de historias', icon: <Layers className="w-4 h-4 text-emerald-500" /> },
+    { key: 'Alt + 2', description: 'Ir al Producto Backlog', icon: <FileText className="w-4 h-4 text-blue-500" /> },
     { key: 'Alt + 3', description: 'Navegar al Panel Docente de Análisis y Revisiones', icon: <GraduationCap className="w-4 h-4 text-purple-500" /> },
     { key: 'Alt + 4', description: 'Navegar a la Guía Metodológica INVEST y Normativa', icon: <CheckCircle2 className="w-4 h-4 text-amber-500" /> },
     { key: 'Alt + H', description: 'Alternar Modo de Alto Contraste (WCAG 2.1 AA)', icon: <Eye className="w-4 h-4 text-rose-500" /> },

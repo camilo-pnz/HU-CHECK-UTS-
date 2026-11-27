@@ -3,9 +3,8 @@ import { mensajeDeError } from '../api/client'
 import { createPortal } from 'react-dom'
 import { authApi } from '../api'
 import { useAppStore } from '../store'
-import { useModoDemo } from '../hooks/useModoDemo'
 import { UserRole } from '../types'
-import { X, LogIn, UserPlus, Sparkles, Loader2, KeyRound, Mail, User } from 'lucide-react'
+import { X, LogIn, UserPlus, Loader2, KeyRound, Mail, User } from 'lucide-react'
 
 export const AuthModal: React.FC = () => {
   const {
@@ -22,7 +21,6 @@ export const AuthModal: React.FC = () => {
   const [fullName, setFullName] = useState('')
   const [role, setRole] = useState<UserRole>('ESTUDIANTE')
   const [codigoInvitacion, setCodigoInvitacion] = useState('')
-  const modoDemo = useModoDemo()
   const [loading, setLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -115,24 +113,6 @@ export const AuthModal: React.FC = () => {
     }
   }
 
-  // Acceso rápido con las cuentas demo (solo si el backend tiene DEMO_MODE activo)
-  const handleQuickDemo = async (demoEmail: string) => {
-    setLoading(true)
-    setErrorMessage(null)
-    try {
-      const res = await authApi.demoLogin(demoEmail)
-      login(res.access_token, res.user)
-      addToast('success', `Sesión iniciada como ${res.user.full_name}`)
-      handleClose()
-    } catch (err) {
-      const msg = mensajeDeError(err, 'No se pudo activar el usuario demo.')
-      setErrorMessage(msg)
-      addToast('error', msg)
-    } finally {
-      setLoading(false)
-    }
-  }
-
   return createPortal(
     <div
       id="auth-modal-backdrop"
@@ -194,70 +174,6 @@ export const AuthModal: React.FC = () => {
               : 'Gestiona historias de usuario con evaluación inteligente bajo estándares UTS'}
           </p>
         </div>
-
-        {/* Acceso Rápido Demo (1-Click): solo con el modo demo del backend */}
-        {modoDemo && (
-        <div className="mb-5 p-3.5 rounded-xl bg-papel border border-linea">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-enlace flex items-center gap-1.5 font-mono">
-              <Sparkles className="w-3.5 h-3.5 text-enlace" /> Cuentas de prueba (modo demo)
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 mb-2.5">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleQuickDemo('estudiante@correo.uts.edu.co')}
-              className="text-xs font-heading font-bold py-2 px-2.5 rounded-xl bg-hueco hover:bg-linea text-enlace border border-linea hover:border-linea-fuerte transition-all text-center flex items-center justify-center gap-1.5 active:scale-95"
-            >
-              🎓 Estudiante Demo
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleQuickDemo('docente@correo.uts.edu.co')}
-              className="text-xs font-heading font-bold py-2 px-2.5 rounded-xl bg-hueco hover:bg-hueco text-enlace border border-linea-fuerte transition-all text-center flex items-center justify-center gap-1.5 active:scale-95 shadow-sm"
-            >
-              👨‍🏫 Docente Demo
-            </button>
-          </div>
-
-          <div>
-            <select
-              onChange={(e) => {
-                if (!e.target.value) return
-                const [, selEmail] = e.target.value.split('|')
-                handleQuickDemo(selEmail)
-              }}
-              defaultValue=""
-              className="w-full text-xs py-1.5 px-2.5 rounded-lg bg-hoja text-tinta-suave border border-linea focus:outline-none focus:border-enlace font-sans cursor-pointer"
-            >
-              <option value="" disabled>-- O elige entre los 16 usuarios demo disponibles --</option>
-              <optgroup label="👨‍🏫 Docentes Evaluadores (4)">
-                <option value="DOCENTE|docente@correo.uts.edu.co|Prof. Carlos Mantilla">Prof. Carlos Mantilla (Principal)</option>
-                <option value="DOCENTE|docente.alvarez@correo.uts.edu.co|Prof. Martha Álvarez">Prof. Martha Álvarez (Calidad Software)</option>
-                <option value="DOCENTE|docente.rodriguez@correo.uts.edu.co|Prof. Javier Rodríguez">Prof. Javier Rodríguez (Metodologías Ágiles)</option>
-                <option value="DOCENTE|docente.valencia@correo.uts.edu.co|Prof. Elena Valencia">Prof. Elena Valencia (Arquitectura Software)</option>
-              </optgroup>
-              <optgroup label="🎓 Estudiantes (12)">
-                <option value="ESTUDIANTE|estudiante@correo.uts.edu.co|Estudiante Demo Principal">Estudiante Demo Principal</option>
-                <option value="ESTUDIANTE|estudiante.andres@correo.uts.edu.co|Andrés Felipe Gómez">Andrés Felipe Gómez</option>
-                <option value="ESTUDIANTE|estudiante.camila@correo.uts.edu.co|Camila Andrea Morales">Camila Andrea Morales</option>
-                <option value="ESTUDIANTE|estudiante.diego@correo.uts.edu.co|Diego Fernando Castro">Diego Fernando Castro</option>
-                <option value="ESTUDIANTE|estudiante.laura@correo.uts.edu.co|Laura Sofía Mendoza">Laura Sofía Mendoza</option>
-                <option value="ESTUDIANTE|estudiante.mateo@correo.uts.edu.co|Mateo Alejandro Rueda">Mateo Alejandro Rueda</option>
-                <option value="ESTUDIANTE|estudiante.valentina@correo.uts.edu.co|Valentina Ortiz Ríos">Valentina Ortiz Ríos</option>
-                <option value="ESTUDIANTE|estudiante.sebastian@correo.uts.edu.co|Sebastián Camilo Silva">Sebastián Camilo Silva</option>
-                <option value="ESTUDIANTE|estudiante.mariana@correo.uts.edu.co|Mariana Lucía Peña">Mariana Lucía Peña</option>
-                <option value="ESTUDIANTE|estudiante.julian@correo.uts.edu.co|Julián David Duarte">Julián David Duarte</option>
-                <option value="ESTUDIANTE|estudiante.gabriela@correo.uts.edu.co|Gabriela María Torres">Gabriela María Torres</option>
-                <option value="ESTUDIANTE|estudiante.nicolas@correo.uts.edu.co|Nicolás Esteban Vargas">Nicolás Esteban Vargas</option>
-              </optgroup>
-            </select>
-          </div>
-        </div>
-        )}
 
         {/* Error alert */}
         {errorMessage && (

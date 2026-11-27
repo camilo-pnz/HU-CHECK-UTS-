@@ -476,7 +476,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                         className="btn-primary text-xs px-4 py-2 flex items-center gap-2 shadow-[0_0_15px_rgba(195,215,48,0.3)] font-heading font-bold"
                       >
                         <ArrowRight className="w-4 h-4" />
-                        Reemplazar en el Evaluador Playground
+                        Reemplazar en el Constructor
                       </button>
                     </div>
                   )}

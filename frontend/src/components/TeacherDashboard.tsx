@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { FileSpreadsheet, FileText, Loader2, Printer, RotateCcw } from 'lucide-react'
-import { analyticsApi, exportsApi, projectsApi, storiesApi } from '../api'
+import { analyticsApi, exportsApi, projectsApi, requirementsApi, storiesApi } from '../api'
 import { useAppStore } from '../store'
-import type { Project, Story, ProjectAnalytics } from '../types'
+import type { Project, Story, ProjectAnalytics, Requirement } from '../types'
 import { TeacherReviewModal } from './TeacherReviewModal'
 import { SecurityBlocksPanel } from './SecurityBlocksPanel'
 import { Chip } from './Banda'
@@ -45,6 +45,7 @@ export const TeacherDashboard: React.FC = () => {
   // Datos analíticos
   const [analytics, setAnalytics] = useState<ProjectAnalytics | null>(null)
   const [stories, setStories] = useState<Story[]>([])
+  const [requirements, setRequirements] = useState<Requirement[]>([])
   const [isLoadingData, setIsLoadingData] = useState(false)
 
   // Filtro de historias en tabla
@@ -97,10 +98,13 @@ export const TeacherDashboard: React.FC = () => {
   const loadProjectData = useCallback(async (projectId: number) => {
     setIsLoadingData(true)
     try {
-      const [analyticsResult, storiesResult] = await Promise.allSettled([
+      const [analyticsResult, storiesResult, requirementsResult] = await Promise.allSettled([
         analyticsApi.getProjectAnalytics(projectId),
         storiesApi.list(projectId),
+        requirementsApi.list(projectId),
       ])
+
+      setRequirements(requirementsResult.status === 'fulfilled' ? requirementsResult.value : [])
 
       if (analyticsResult.status === 'fulfilled') {
         setAnalytics(analyticsResult.value)
@@ -551,6 +555,45 @@ export const TeacherDashboard: React.FC = () => {
               </ul>
             </section>
           </div>
+
+          {/* ── Cobertura de requerimientos (Sprint 8) ── */}
+          <section aria-labelledby="titulo-cobertura" className="tarjeta space-y-4 p-6 sm:p-7">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <h2 id="titulo-cobertura" className={TITULO}>
+                Cobertura de requerimientos
+              </h2>
+              {requirements.length > 0 && (
+                <span className="text-[0.9375rem] text-tinta-suave">
+                  {requirements.filter((r) => r.stories_count > 0).length} de {requirements.length}{' '}
+                  con historias
+                </span>
+              )}
+            </div>
+            {requirements.length === 0 ? (
+              <p className="text-tinta-suave">
+                Este proyecto aún no tiene requerimientos. Agrégalos en el Producto Backlog para que
+                el estudiante los desglose en historias de usuario.
+              </p>
+            ) : (
+              <ul className="divide-y divide-linea">
+                {requirements.map((req) => (
+                  <li key={req.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-2.5">
+                    <span className="min-w-0">
+                      <span className="font-mono text-sm font-bold text-enlace">{req.code}</span>{' '}
+                      <span className="text-tinta">{req.title}</span>
+                    </span>
+                    <span
+                      className={`text-[0.9375rem] ${req.stories_count === 0 ? 'font-semibold text-tinta' : 'text-tinta-suave'}`}
+                    >
+                      {req.stories_count === 0
+                        ? 'Sin cubrir'
+                        : `${req.stories_count} ${req.stories_count === 1 ? 'historia' : 'historias'}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
           {/* ── 3. Lo que más se repite ── */}
           <section aria-labelledby="titulo-hallazgos" className="tarjeta p-6 sm:p-7">

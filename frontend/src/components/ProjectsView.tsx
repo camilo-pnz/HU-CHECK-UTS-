@@ -1,15 +1,16 @@
 import React, { useState } from 'react'
 import { mensajeDeError } from '../api/client'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { projectsApi, storiesApi, semanticApi, authApi } from '../api'
+import { projectsApi, storiesApi, semanticApi, authApi, requirementsApi } from '../api'
 import { useAppStore } from '../store'
 import { EvaluationDashboard } from './EvaluationDashboard'
 import { TeacherReviewModal } from './TeacherReviewModal'
 import { RoleBadge } from './RoleBadge'
 import { CriteriaEditorModal } from './CriteriaEditorModal'
+import { RequirementModal } from './RequirementModal'
 import { Chip } from './Banda'
 import { bandaDeTexto } from './bandas'
-import type { Story } from '../types'
+import type { Requirement, RequirementInput, Story } from '../types'
 import {
   Plus,
   Sparkles,
@@ -29,6 +30,7 @@ import {
   Network,
   GraduationCap,
   UserCheck,
+  ClipboardList,
 } from 'lucide-react'
 
 const DIMENSIONES: Record<string, string> = {
@@ -40,6 +42,11 @@ const DIMENSIONES: Record<string, string> = {
 }
 
 const TITULO = 'text-[1.4rem] font-extrabold tracking-[-0.01em]'
+
+const TIPO_REQ: Record<string, string> = { FUNCIONAL: 'Funcional', NO_FUNCIONAL: 'No funcional' }
+const PRIORIDAD_REQ: Record<string, string> = { ALTA: 'Alta', MEDIA: 'Media', BAJA: 'Baja' }
+const SELECT_REQ =
+  'w-full px-3.5 py-2.5 bg-uts-papel border border-uts-arena rounded-xl text-xs text-uts-tinta focus:outline-none focus:border-uts-verde-escudo'
 
 interface Props {
   initialStoryDraft?: { text: string; criteria?: string[] } | null
@@ -64,6 +71,10 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
   const [reviewStory, setReviewStory] = useState<Story | null>(null)
   const [isProjectCriteriaOpen, setIsProjectCriteriaOpen] = useState(false)
   const [isTeacherCriteriaOpen, setIsTeacherCriteriaOpen] = useState(false)
+  // Requerimientos del docente (Sprint 8): modal de alta/edición y enlace de la HU
+  const [reqModal, setReqModal] = useState<{ inicial: Requirement | null } | null>(null)
+  const [storyRequirementId, setStoryRequirementId] = useState<number | null>(null)
+  const [editStoryRequirementId, setEditStoryRequirementId] = useState<number | null>(null)
 
   // Form states - Proyecto
   const [projectName, setProjectName] = useState('')
@@ -128,6 +139,14 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
   } = useQuery({
     queryKey: ['stories', selectedProjectId],
     queryFn: () => (selectedProjectId ? storiesApi.list(selectedProjectId) : Promise.resolve([])),
+    enabled: !!selectedProjectId && isAuthenticated(),
+  })
+
+  // Requerimientos del docente del proyecto seleccionado (Sprint 8)
+  const { data: requirements = [] } = useQuery({
+    queryKey: ['requirements', selectedProjectId],
+    queryFn: () =>
+      selectedProjectId ? requirementsApi.list(selectedProjectId) : Promise.resolve([]),
     enabled: !!selectedProjectId && isAuthenticated(),
   })
 
@@ -210,11 +229,13 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
       title: string
       text: string
       acceptance_criteria: Array<{ description: string; order: number }>
+      requirement_id: number | null
     }) =>
       storiesApi.create(data.projectId, {
         title: data.title,
         text: data.text,
         acceptance_criteria: data.acceptance_criteria,
+        requirement_id: data.requirement_id,
       }),
     onSuccess: (newStory) => {
       queryClient.invalidateQueries({ queryKey: ['stories', selectedProjectId] })
@@ -224,6 +245,8 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
       setStoryTitle('')
       setStoryText('')
       setStoryCriteria([])
+      setStoryRequirementId(null)
+      queryClient.invalidateQueries({ queryKey: ['requirements', selectedProjectId] })
       addToast('success', `Historia creada y evaluada automáticamente`)
     },
     onError: (err: unknown) => {
@@ -241,6 +264,37 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
     },
     onError: (err: unknown) => {
       addToast('error', mensajeDeError(err, 'No se pudieron guardar los criterios.'))
+    },
+  })
+
+  const saveRequirementMutation = useMutation({
+    mutationFn: (data: { id: number | null; projectId: number; datos: RequirementInput }) =>
+      data.id
+        ? requirementsApi.update(data.id, data.datos)
+        : requirementsApi.create(data.projectId, data.datos),
+    onSuccess: (req, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['requirements', selectedProjectId] })
+      setReqModal(null)
+      addToast(
+        'success',
+        vars.id ? `Requerimiento ${req.code} actualizado.` : `Requerimiento ${req.code} agregado.`
+      )
+    },
+    onError: (err: unknown) => {
+      addToast('error', mensajeDeError(err, 'No se pudo guardar el requerimiento.'))
+    },
+  })
+
+  const deleteRequirementMutation = useMutation({
+    mutationFn: (id: number) => requirementsApi.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['requirements', selectedProjectId] })
+      queryClient.invalidateQueries({ queryKey: ['stories', selectedProjectId] })
+      queryClient.invalidateQueries({ queryKey: ['story', selectedStoryId] })
+      addToast('success', 'Requerimiento eliminado. Sus historias quedaron sin requerimiento.')
+    },
+    onError: (err: unknown) => {
+      addToast('error', mensajeDeError(err, 'No se pudo eliminar el requerimiento.'))
     },
   })
 
@@ -280,11 +334,13 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
       title: string
       text: string
       acceptance_criteria?: Array<{ description: string; order?: number }>
+      requirement_id: number | null
     }) =>
       storiesApi.update(data.storyId, {
         title: data.title,
         text: data.text,
         acceptance_criteria: data.acceptance_criteria,
+        requirement_id: data.requirement_id,
       }),
     // El backend reevalúa la HU al cambiar su texto o sus criterios (no hace falta otra llamada)
     onSuccess: () => {
@@ -294,6 +350,7 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
       queryClient.invalidateQueries({ queryKey: ['story-comparison', selectedStoryId] })
       queryClient.invalidateQueries({ queryKey: ['story-duplicates', selectedStoryId] })
       queryClient.invalidateQueries({ queryKey: ['project-matrix', selectedProjectId] })
+      queryClient.invalidateQueries({ queryKey: ['requirements', selectedProjectId] })
       setIsEditStoryModalOpen(false)
       addToast('success', 'Historia y criterios de aceptación actualizados y re-evaluados.')
     },
@@ -343,11 +400,11 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
   if (!isAuthenticated()) {
     return (
       <div className="mx-auto w-full max-w-2xl px-4 py-16 sm:px-6">
-        <h1 className="text-3xl font-extrabold tracking-[-0.02em]">Proyectos y épicas</h1>
+        <h1 className="text-3xl font-extrabold tracking-[-0.02em]">Producto Backlog</h1>
         <span aria-hidden="true" className="mt-3.5 block h-[5px] w-14 rounded-[3px] bg-limon" />
         <p className="mt-4 text-[1.0625rem] leading-relaxed text-tinta-suave">
-          Guarda tus historias en un proyecto para ver cómo mejoran entre versiones y recibir la
-          valoración de tu docente. Para eso necesitas ingresar con tu cuenta.
+          Guarda tus historias en el backlog de tu proyecto para ver cómo mejoran entre versiones y
+          recibir la valoración de tu docente. Para eso necesitas ingresar con tu cuenta.
         </p>
         <button type="button" onClick={() => openAuthModal('login')} className="boton-primario mt-6">
           Ingresar
@@ -363,6 +420,7 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
     if (selectedStory) {
       setEditStoryTitle(selectedStory.title)
       setEditStoryText(selectedStory.text)
+      setEditStoryRequirementId(selectedStory.requirement_id ?? null)
       setEditStoryCriteria(
         selectedStory.acceptance_criteria && selectedStory.acceptance_criteria.length > 0
           ? selectedStory.acceptance_criteria.filter((c) => !c.by_teacher).map((c) => c.description)
@@ -383,11 +441,11 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div>
           <h1 className="text-[clamp(2.1rem,4.2vw,3rem)] font-extrabold leading-[1.08] tracking-[-0.02em]">
-            Proyectos y épicas
+            Producto Backlog
           </h1>
           <span aria-hidden="true" className="mt-3.5 block h-[5px] w-14 rounded-[3px] bg-limon" />
           <p className="mt-4 max-w-[60ch] text-[1.1875rem] leading-relaxed text-tinta-suave">
-            Reúne las historias de cada proyecto y mira cómo mejoran versión tras versión.
+            Cada proyecto es el backlog de un producto: los requerimientos de tu docente y las historias que los desglosan, versión tras versión.
           </p>
         </div>
         <button
@@ -570,6 +628,120 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
                 </div>
               </section>
 
+              {/* Requerimientos del docente (Sprint 8): el estudiante los desglosa en historias */}
+              {(() => {
+                const puedeEditarReqs =
+                  user?.role === 'ADMIN' ||
+                  (user?.role === 'DOCENTE' &&
+                    (activeProject.docente_id === user.id || activeProject.owner_id === user.id))
+                const sinCubrir = requirements.filter((req) => req.stories_count === 0).length
+                return (
+                  <section aria-labelledby="titulo-requerimientos" className="tarjeta space-y-4 p-6 sm:p-7">
+                    <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+                      <div>
+                        <h2 id="titulo-requerimientos" className={TITULO}>
+                          Requerimientos del docente ({requirements.length})
+                        </h2>
+                        <p className="mt-1 max-w-[65ch] text-[0.9375rem] text-tinta-suave">
+                          {puedeEditarReqs
+                            ? 'Registra lo que el producto debe hacer. El estudiante desglosa cada requerimiento en historias de usuario.'
+                            : 'Lo que tu docente pide para el producto. Desglosa cada requerimiento en una o varias historias de usuario.'}
+                          {sinCubrir > 0 && (
+                            <>
+                              {' '}
+                              <strong className="font-semibold text-tinta">
+                                {sinCubrir === 1
+                                  ? '1 requerimiento sin historias.'
+                                  : `${sinCubrir} requerimientos sin historias.`}
+                              </strong>
+                            </>
+                          )}
+                        </p>
+                      </div>
+                      {puedeEditarReqs && (
+                        <button
+                          type="button"
+                          onClick={() => setReqModal({ inicial: null })}
+                          className="boton-secundario"
+                        >
+                          <Plus aria-hidden="true" className="h-4 w-4" />
+                          Agregar requerimiento
+                        </button>
+                      )}
+                    </div>
+                    {requirements.length === 0 ? (
+                      <p className="text-tinta-suave">
+                        {puedeEditarReqs
+                          ? 'Aún no has registrado requerimientos para este proyecto.'
+                          : 'Tu docente todavía no ha registrado requerimientos para este proyecto.'}
+                      </p>
+                    ) : (
+                      <ul className="divide-y divide-linea">
+                        {requirements.map((req) => (
+                          <li
+                            key={req.id}
+                            className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 py-3"
+                          >
+                            <div className="min-w-0 max-w-[75ch]">
+                              <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span className="font-mono text-sm font-bold text-enlace">{req.code}</span>
+                                <span className="font-heading font-bold text-tinta">{req.title}</span>
+                              </p>
+                              {req.description && (
+                                <p className="mt-1 text-[0.9375rem] leading-relaxed text-tinta-suave">
+                                  {req.description}
+                                </p>
+                              )}
+                              <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-sm text-tinta-suave">
+                                <span>{TIPO_REQ[req.type] ?? req.type}</span>
+                                <span>
+                                  Prioridad {(PRIORIDAD_REQ[req.priority] ?? req.priority).toLowerCase()}
+                                </span>
+                                <span className={req.stories_count === 0 ? 'font-semibold text-tinta' : ''}>
+                                  {req.stories_count === 0
+                                    ? 'Sin historias todavía'
+                                    : `${req.stories_count} ${req.stories_count === 1 ? 'historia' : 'historias'}`}
+                                </span>
+                              </p>
+                            </div>
+                            {puedeEditarReqs && (
+                              <div className="flex shrink-0 gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setReqModal({ inicial: req })}
+                                  className="boton-secundario"
+                                  aria-label={`Editar ${req.code}`}
+                                >
+                                  <Edit3 aria-hidden="true" className="h-4 w-4" />
+                                  Editar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (
+                                      window.confirm(
+                                        `¿Eliminar ${req.code}? Sus historias no se borran: quedan sin requerimiento.`
+                                      )
+                                    ) {
+                                      deleteRequirementMutation.mutate(req.id)
+                                    }
+                                  }}
+                                  className="p-2 text-rose-600 hover:text-rose-700"
+                                  aria-label={`Eliminar ${req.code}`}
+                                  title={`Eliminar ${req.code}`}
+                                >
+                                  <Trash2 aria-hidden="true" className="h-4 w-4" />
+                                </button>
+                              </div>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                )
+              })()}
+
               {/* Criterios de aceptación generales del proyecto (definidos por el docente) */}
               {(() => {
                 const puedeEditarCriterios =
@@ -682,6 +854,12 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
                                 <span>
                                   {nCriterios} {nCriterios === 1 ? 'criterio' : 'criterios'}
                                 </span>
+                                {story.requirement && (
+                                  <span className="inline-flex items-center gap-1 font-semibold text-tinta">
+                                    <ClipboardList aria-hidden="true" className="h-3.5 w-3.5" />
+                                    {story.requirement.code}
+                                  </span>
+                                )}
                               </span>
                             </span>
 
@@ -728,6 +906,14 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
                           </strong>
                         </span>
                         <RoleBadge role={selectedStory.author?.role} />
+                        {selectedStory.requirement && (
+                          <span>
+                            · desglosa{' '}
+                            <strong className="font-semibold text-tinta">
+                              {selectedStory.requirement.code} · {selectedStory.requirement.title}
+                            </strong>
+                          </span>
+                        )}
                         {selectedStory.last_editor && selectedStory.last_editor.id !== selectedStory.author_id && (
                           <>
                             <span>
@@ -1154,6 +1340,21 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
       )}
 
       {/* ─── MODAL: Nueva Historia de Usuario ─────────────────────────────── */}
+      {reqModal && selectedProjectId && (
+        <RequirementModal
+          inicial={reqModal.inicial}
+          isSaving={saveRequirementMutation.isPending}
+          onClose={() => setReqModal(null)}
+          onSave={(datos) =>
+            saveRequirementMutation.mutate({
+              id: reqModal.inicial?.id ?? null,
+              projectId: selectedProjectId,
+              datos,
+            })
+          }
+        />
+      )}
+
       {isNewStoryModalOpen && selectedProjectId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-velo backdrop-blur-sm animate-fade-in">
           <div className="relative w-full max-w-2xl bg-uts-blanco border border-uts-arena rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto animate-fade-in-up font-sans">
@@ -1183,10 +1384,30 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
                   title: storyTitle,
                   text: storyText,
                   acceptance_criteria: formattedCriteria,
+                  requirement_id: storyRequirementId,
                 })
               }}
               className="space-y-4"
             >
+              <div>
+                <label htmlFor="nueva-hu-requerimiento" className="text-xs font-bold font-heading text-uts-tinta block mb-1">
+                  Requerimiento que desglosa <span className="font-normal text-uts-gris">(opcional)</span>
+                </label>
+                <select
+                  id="nueva-hu-requerimiento"
+                  value={storyRequirementId ?? ''}
+                  onChange={(e) => setStoryRequirementId(e.target.value ? Number(e.target.value) : null)}
+                  className={SELECT_REQ}
+                >
+                  <option value="">Sin requerimiento</option>
+                  {requirements.map((req) => (
+                    <option key={req.id} value={req.id}>
+                      {req.code} · {req.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label className="text-xs font-bold font-heading text-uts-tinta block mb-1">Título Corto</label>
                 <input
@@ -1343,10 +1564,30 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
                   title: editStoryTitle,
                   text: editStoryText,
                   acceptance_criteria: cleanedCriteria,
+                  requirement_id: editStoryRequirementId,
                 })
               }}
               className="space-y-4"
             >
+              <div>
+                <label htmlFor="editar-hu-requerimiento" className="text-xs font-bold font-heading text-uts-tinta block mb-1">
+                  Requerimiento que desglosa <span className="font-normal text-uts-gris">(opcional)</span>
+                </label>
+                <select
+                  id="editar-hu-requerimiento"
+                  value={editStoryRequirementId ?? ''}
+                  onChange={(e) => setEditStoryRequirementId(e.target.value ? Number(e.target.value) : null)}
+                  className={SELECT_REQ}
+                >
+                  <option value="">Sin requerimiento</option>
+                  {requirements.map((req) => (
+                    <option key={req.id} value={req.id}>
+                      {req.code} · {req.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label className="text-xs font-bold font-heading text-uts-tinta block mb-1">Título</label>
                 <input

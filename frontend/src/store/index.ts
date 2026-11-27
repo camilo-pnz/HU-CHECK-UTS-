@@ -31,12 +31,6 @@ interface AppState {
   openAuthModal: (mode?: 'login' | 'register') => void
   closeAuthModal: () => void
 
-  // Sprint Roadmap modal
-  isRoadmapModalOpen: boolean
-  openRoadmapModal: () => void
-  closeRoadmapModal: () => void
-  toggleRoadmapModal: () => void
-
   // Sprint 7: Accesibilidad & IA Modals
   highContrastMode: boolean
   toggleHighContrast: () => void
@@ -84,13 +78,6 @@ export const useAppStore = create<AppState>()(
       openAuthModal: (mode = 'login') =>
         set({ isAuthModalOpen: true, authModalMode: mode }),
       closeAuthModal: () => set({ isAuthModalOpen: false }),
-
-      // Sprint Roadmap Modal
-      isRoadmapModalOpen: false,
-      openRoadmapModal: () => set({ isRoadmapModalOpen: true }),
-      closeRoadmapModal: () => set({ isRoadmapModalOpen: false }),
-      toggleRoadmapModal: () =>
-        set((state) => ({ isRoadmapModalOpen: !state.isRoadmapModalOpen })),
 
       // Sprint 7: Accesibilidad & IA
       highContrastMode: false,

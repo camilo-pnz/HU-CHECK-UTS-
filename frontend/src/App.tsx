@@ -6,19 +6,17 @@ import { TeacherDashboard } from './components/TeacherDashboard'
 import { GuideView } from './components/GuideView'
 import { AuthModal } from './components/AuthModal'
 import { AIAssistantModal } from './components/AIAssistantModal'
-import { SprintRoadmapModal } from './components/SprintRoadmapModal'
 import { AccessibilityShortcutsModal } from './components/AccessibilityShortcutsModal'
 import { FloatingAccessibility } from './components/FloatingAccessibility'
 import { ToastContainer } from './components/Toast'
 import { SecurityBlockModal } from './components/SecurityBlockModal'
+import { SelectorCuentasPrueba } from './components/SelectorCuentasPrueba'
 import { useAppStore } from './store'
 
 export default function App() {
   const {
     activeTab,
     setActiveTab,
-    isRoadmapModalOpen,
-    closeRoadmapModal,
     highContrastMode,
     toggleHighContrast,
     theme,
@@ -150,7 +148,7 @@ export default function App() {
       <footer className="border-t-tema border-linea bg-pie text-sobre-bosque-suave">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-9 gap-y-2 px-4 py-7 pl-20 text-[0.9375rem] sm:px-6 sm:pl-24 lg:px-8 lg:pl-24">
           <b className="font-heading text-[1.0625rem] font-extrabold text-tinta">HU-CHECK UTS</b>
-          <span>Versión 0.7.0 · Sprint 7</span>
+          <span>Versión 0.8.0 · Sprint 8</span>
           <span>Trabajo de Grado · Unidades Tecnológicas de Santander</span>
         </div>
       </footer>
@@ -165,10 +163,11 @@ export default function App() {
             handleSaveToProject({ text: improvedText, criteria: suggestedCriteria })
           }}
         />
-        <SprintRoadmapModal isOpen={isRoadmapModalOpen} onClose={closeRoadmapModal} />
         <AccessibilityShortcutsModal />
         <ToastContainer />
         <SecurityBlockModal />
+        {/* Oculto: Ctrl + Alt + «-» abre las cuentas de prueba (solo con modo demo) */}
+        <SelectorCuentasPrueba />
       </div>
     </div>
   )

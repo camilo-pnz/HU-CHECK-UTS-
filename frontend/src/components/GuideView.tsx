@@ -1,4 +1,5 @@
 import React from 'react'
+import { ALCANCE_HACE, ALCANCE_NO_HACE } from '../alcance'
 import {
   Layers,
   Sparkles,
@@ -14,6 +15,7 @@ import {
   Bot,
   Eye,
   BookOpen,
+  Target,
 } from 'lucide-react'
 
 export const GuideView: React.FC = () => {
@@ -69,7 +71,7 @@ export const GuideView: React.FC = () => {
       {/* Encabezado Principal */}
       <div className="text-center max-w-2xl mx-auto">
         <span className="badge bg-oliva-fondo text-oliva border border-oliva text-xs font-heading font-semibold mb-3">
-          <BookOpen className="w-3.5 h-3.5 text-enlace" /> Metodología de Calidad UTS · Sprint 7
+          <BookOpen className="w-3.5 h-3.5 text-enlace" /> Metodología de Calidad UTS · Sprint 8
         </span>
         <h1 className="text-3xl sm:text-4xl font-heading font-extrabold text-uts-verde-oscuro tracking-tight mb-2">
           Rúbrica de Calidad e INVEST
@@ -77,6 +79,37 @@ export const GuideView: React.FC = () => {
         <p className="text-sm text-uts-gris leading-relaxed">
           Guía metodológica sobre criterios, analítica académica, valoración experta y similitud semántica en HU-CHECK UTS.
         </p>
+      </div>
+
+      {/* Alcance declarado (Sprint 8, corrección C-01 del Scrum Master) */}
+      <div id="alcance" className="card scroll-mt-24 p-6 bg-uts-blanco border-uts-arena shadow-uts-card">
+        <h3 className="text-base font-heading font-bold text-uts-verde-oscuro mb-2 flex items-center gap-2">
+          <Target className="w-5 h-5 text-uts-verde-escudo" />
+          <span>Alcance de HU-CHECK UTS</span>
+        </h3>
+        <p className="text-xs text-uts-gris leading-relaxed mb-4">
+          HU-CHECK UTS es una herramienta para construir y evaluar historias de usuario en
+          proyectos académicos. Este es su alcance: lo que no aparece aquí no forma parte del
+          producto.
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="p-4 rounded-xl bg-oliva-fondo border border-oliva">
+            <h4 className="font-heading font-bold text-oliva text-sm mb-2">Dentro del alcance</h4>
+            <ul className="list-disc pl-5 space-y-1 text-xs text-uts-gris leading-relaxed">
+              {ALCANCE_HACE.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="p-4 rounded-xl bg-arcilla-fondo border border-arcilla">
+            <h4 className="font-heading font-bold text-arcilla text-sm mb-2">Fuera del alcance</h4>
+            <ul className="list-disc pl-5 space-y-1 text-xs text-uts-gris leading-relaxed">
+              {ALCANCE_NO_HACE.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </div>
 
       {/* Bandas de Calidad */}
@@ -321,7 +354,7 @@ export const GuideView: React.FC = () => {
             <h4 className="text-xs font-heading font-bold text-uts-verde-oscuro">Matriz NxN e Índice de Redundancia del Backlog</h4>
           </div>
           <p className="text-xs text-uts-gris leading-relaxed">
-            En la vista de Proyectos, HU-CHECK genera una <strong className="text-uts-verde-oscuro">Matriz de Similitud NxN</strong> que
+            En el Producto Backlog, HU-CHECK genera una <strong className="text-uts-verde-oscuro">Matriz de Similitud NxN</strong> que
             compara todas las historias entre sí y calcula el <strong className="text-uts-verde-escudo">Índice de Redundancia Global</strong>:
             porcentaje de pares únicos con similitud ≥ 75%.
           </p>

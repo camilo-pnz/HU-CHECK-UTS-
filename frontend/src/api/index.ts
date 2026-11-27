@@ -4,6 +4,8 @@ import type {
   EvaluationResult,
   Project,
   ProjectStatus,
+  Requirement,
+  RequirementInput,
   Story,
   StoryComparison,
   User,
@@ -38,6 +40,7 @@ export const healthApi = {
     sprint?: number
     sprint_title?: string
     demo_mode?: boolean
+    base_datos?: 'activa' | 'inactiva'
   }> => {
     const res = await api.get('/health', { baseURL: '/api' })
     return res.data
@@ -166,6 +169,28 @@ export const projectsApi = {
   },
 }
 
+// ─── Requerimientos del docente (Sprint 8) ───────────────────────────────────
+export const requirementsApi = {
+  list: async (projectId: number): Promise<Requirement[]> => {
+    const res = await api.get<Requirement[]>(`/projects/${projectId}/requirements`)
+    return res.data
+  },
+
+  create: async (projectId: number, params: RequirementInput): Promise<Requirement> => {
+    const res = await api.post<Requirement>(`/projects/${projectId}/requirements`, params)
+    return res.data
+  },
+
+  update: async (id: number, params: Partial<RequirementInput>): Promise<Requirement> => {
+    const res = await api.put<Requirement>(`/requirements/${id}`, params)
+    return res.data
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/requirements/${id}`)
+  },
+}
+
 // ─── Stories API ─────────────────────────────────────────────────────────────
 export const storiesApi = {
   list: async (projectId: number): Promise<Story[]> => {
@@ -179,6 +204,7 @@ export const storiesApi = {
       title: string
       text: string
       acceptance_criteria?: Array<{ description: string; order?: number }>
+      requirement_id?: number | null
     }
   ): Promise<Story> => {
     const res = await api.post<Story>(
@@ -204,6 +230,7 @@ export const storiesApi = {
       title?: string
       text?: string
       acceptance_criteria?: Array<{ description: string; order?: number }>
+      requirement_id?: number | null
     }
   ): Promise<Story> => {
     const res = await api.put<Story>(`/stories/${storyId}`, params)

@@ -2,7 +2,6 @@ import React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { healthApi } from '../api'
 import { useAppStore, AppTab } from '../store'
-import { QuickUserSwitcher } from './QuickUserSwitcher'
 import { LogOut, Sparkles } from 'lucide-react'
 
 const ROLES: Record<string, string> = {
@@ -20,8 +19,6 @@ export const Navbar: React.FC = () => {
     logout,
     openAuthModal,
     addToast,
-    isRoadmapModalOpen,
-    toggleRoadmapModal,
     openAIAssistantModal,
   } = useAppStore()
 
@@ -32,13 +29,14 @@ export const Navbar: React.FC = () => {
     refetchInterval: 15000,
     retry: 1,
   })
-  const enLinea = Boolean(health) && !isError
+  // Led de la base de datos: verde si responde, rojo si no (o si el servidor no contesta)
+  const bdActiva = Boolean(health) && !isError && health?.base_datos === 'activa'
 
   const isTeacherOrAdmin = user?.role === 'DOCENTE' || user?.role === 'ADMIN'
 
   const navItems: { id: AppTab; label: string; corto: string }[] = [
-    { id: 'playground', label: 'Evaluador', corto: 'Evaluador' },
-    { id: 'projects', label: 'Proyectos y épicas', corto: 'Proyectos' },
+    { id: 'playground', label: 'Constructor', corto: 'Constructor' },
+    { id: 'projects', label: 'Producto Backlog', corto: 'Backlog' },
     ...(isTeacherOrAdmin
       ? [{ id: 'teacher' as AppTab, label: 'Panel docente', corto: 'Docente' }]
       : []),
@@ -81,8 +79,8 @@ export const Navbar: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('playground')}
-          title="Ir al evaluador"
-          aria-label="HU-CHECK UTS, ir al evaluador"
+          title="Ir al constructor"
+          aria-label="HU-CHECK UTS, ir al constructor"
           className="shrink-0 rounded-md"
         >
           <img
@@ -97,25 +95,23 @@ export const Navbar: React.FC = () => {
         </nav>
 
         <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
-          <button
-            id="btn-sprint-roadmap"
-            type="button"
-            onClick={toggleRoadmapModal}
-            aria-expanded={isRoadmapModalOpen}
-            title="Estado del sistema y hoja de ruta de sprints"
-            className={botonCabecera}
+          <span
+            id="led-base-datos"
+            role="status"
+            title={bdActiva ? 'Base de datos activa' : 'Base de datos inactiva o sin conexión'}
+            className="flex shrink-0 items-center px-2"
           >
+            {/* Solo el punto, sutil: el estado va en el tooltip y para lectores de pantalla */}
             <span
               aria-hidden="true"
-              className={`h-2 w-2 shrink-0 rounded-full border border-enlace ${
-                enLinea ? 'bg-enlace' : 'bg-transparent'
+              className={`h-2 w-2 shrink-0 rounded-full ${
+                bdActiva
+                  ? 'bg-[#22c55e] shadow-[0_0_4px_rgba(34,197,94,0.45)]'
+                  : 'bg-[#ef4444] shadow-[0_0_4px_rgba(239,68,68,0.45)]'
               }`}
             />
-            <span className="hidden sm:inline">{enLinea ? 'Sprint 7' : 'Sin conexión'}</span>
-            <span className="sr-only sm:hidden">
-              {enLinea ? 'Sistema en línea, Sprint 7' : 'Sin conexión con el servidor'}
-            </span>
-          </button>
+            <span className="sr-only">{bdActiva ? 'Base de datos activa' : 'Base de datos inactiva'}</span>
+          </span>
 
           <button
             id="btn-nav-ai-assistant"
@@ -128,13 +124,6 @@ export const Navbar: React.FC = () => {
             <span className="hidden xl:inline">Asistente</span>
             <span className="sr-only xl:hidden">Asistente de IA</span>
           </button>
-
-          {/* Herramienta de desarrollo: alternar entre los usuarios de prueba (solo modo demo) */}
-          {health?.demo_mode && (
-            <div className="legacy-dark dark contents">
-              <QuickUserSwitcher />
-            </div>
-          )}
 
           {isAuthenticated() && user ? (
             <div className="ml-1 flex items-center gap-1 border-l-tema border-linea pl-2 sm:gap-2 sm:pl-4">
