@@ -19,6 +19,7 @@ import app.models.user  # noqa: F401
 from app.api.v1.router import api_router
 from app.core.body_limit import LimiteCuerpoMiddleware
 from app.core.config import settings
+from app.core.frontend import montar_frontend
 from app.core.rate_limit import RateLimitMiddleware
 from app.core.security_headers import SecurityHeadersMiddleware
 from app.db.session import engine
@@ -75,8 +76,8 @@ def base_datos_activa() -> bool:
         return False
 
 
-@app.get("/health", tags=["health"])
-@app.get("/api/health", tags=["health"])
+@app.api_route("/health", methods=["GET", "HEAD"], tags=["health"])
+@app.api_route("/api/health", methods=["GET", "HEAD"], tags=["health"])
 async def health_check() -> dict:
     """Endpoint de salud para monitoreo y CI."""
     bd_activa = await run_in_threadpool(base_datos_activa)
@@ -92,3 +93,8 @@ async def health_check() -> dict:
         # spacy_es_core_news_md = respaldo menos preciso (falta el modelo de Sentence Transformers)
         "modelo_similitud": modelo_de_similitud_activo(),
     }
+
+
+# ─── Interfaz web (solo en despliegues de un contenedor, con FRONTEND_DIR) ────
+# Va al final: su ruta comodín no debe tapar la API ni el health check.
+montar_frontend(app)

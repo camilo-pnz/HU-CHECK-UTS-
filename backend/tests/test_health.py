@@ -7,6 +7,10 @@ from app.main import app
 client = TestClient(app)
 
 
+def test_health_acepta_head() -> None:
+    assert client.head("/api/health").status_code == 200
+
+
 def test_health_check() -> None:
     """El endpoint /health debe retornar 200 y status ok."""
     response = client.get("/health")

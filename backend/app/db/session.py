@@ -36,6 +36,12 @@ try:
         with engine.connect() as _test_conn:
             pass
 except Exception as exc:
+    # En producción no se cae a SQLite: en contenedores efímeros (p. ej. Hugging Face) el disco
+    # se borra al reiniciar y se perderían datos sin aviso. Mejor fallar al arrancar.
+    if settings.ENVIRONMENT.strip().lower() == "production":
+        raise RuntimeError(
+            "No se pudo conectar a la base de datos de producción (DATABASE_URL)."
+        ) from exc
     logger.warning(
         "Base de datos primaria no disponible (%s). Activando SQLite local (hucheck.db) para desarrollo sin Docker.",
         exc,

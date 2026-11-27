@@ -9,6 +9,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.requests import Request
 from starlette.responses import Response
 
+from app.core import frontend
 from app.core.config import settings
 from app.core.red import es_https
 
@@ -23,8 +24,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # Prevención de ataques MIME-sniffing
         response.headers["X-Content-Type-Options"] = "nosniff"
 
-        # Prevención de Clickjacking
-        response.headers["X-Frame-Options"] = "DENY"
+        # Prevención de Clickjacking. Si se permite incrustar la app (p. ej. en la página de
+        # Hugging Face), lo decide la CSP frame-ancestors y no se envía X-Frame-Options.
+        if settings.FRAME_ANCESTORS.strip() == "'none'":
+            response.headers["X-Frame-Options"] = "DENY"
 
         # X-XSS-Protection ya no se envía: está obsoleta y en navegadores antiguos el filtro
         # podía abrir fugas de información. La protección real es la CSP de abajo.
@@ -43,9 +46,13 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
         # Content-Security-Policy (CSP) básica para APIs REST
         # Permite Swagger UI (/docs) y ReDoc funcionar correctamente mientras protege endpoints
-        if not request.url.path.startswith(("/docs", "/redoc", "/openapi.json")):
+        # Las páginas de la interfaz (si las sirve el backend) usan su propia CSP.
+        if frontend.es_ruta_de_interfaz(request.url.path):
+            response.headers["Content-Security-Policy"] = frontend.CSP_FRONTEND or ""
+        elif not request.url.path.startswith(("/docs", "/redoc", "/openapi.json")):
             response.headers["Content-Security-Policy"] = (
-                "default-src 'self'; frame-ancestors 'none'; object-src 'none';"
+                f"default-src 'self'; frame-ancestors {settings.FRAME_ANCESTORS}; "
+                "object-src 'none';"
             )
 
         return response

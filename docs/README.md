@@ -7,6 +7,9 @@
 | Plan y reporte de pruebas | Jurados y equipo | [PRUEBAS.md](PRUEBAS.md) | [word/PRUEBAS.docx](word/PRUEBAS.docx) |
 | Correcciones del Scrum Master y plan del Sprint 8 | Director, Scrum Master y equipo | [CORRECCIONES_SCRUM_MASTER.md](CORRECCIONES_SCRUM_MASTER.md) | [word/CORRECCIONES_SCRUM_MASTER.docx](word/CORRECCIONES_SCRUM_MASTER.docx) |
 
+
+**Despliegue gratuito (Hugging Face + Neon):** [DESPLIEGUE.md](DESPLIEGUE.md)
+
 ## Carpetas
 
 - `capturas/`: capturas reales de la aplicación (1440 × 900) y diagramas (`d01`, `d02`).
