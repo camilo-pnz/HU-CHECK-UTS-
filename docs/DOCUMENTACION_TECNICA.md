@@ -514,7 +514,7 @@ npm run dev                   # http://localhost:5173  (proxy /api → localhost
 
 ### 12.4 Windows sin Docker
 
-`iniciar.bat` inicia el servicio de PostgreSQL, crea la base `hucheck_db`, aplica las migraciones, siembra los usuarios demo y abre el backend y el frontend en dos ventanas.
+`iniciar.bat` inicia el servicio de PostgreSQL, crea la base `hucheck_db`, aplica las migraciones y abre el backend y el frontend en dos ventanas. No crea las cuentas demo: para cargarlas, ejecute `python seed_dev.py` desde `backend/`.
 
 ### 12.5 Docker
 

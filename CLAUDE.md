@@ -30,7 +30,7 @@ npm run test           # vitest run (un archivo: npx vitest run src/test/App.tes
 npm run build          # tsc -b && vite build
 npx tsc --noEmit
 ```
-Windows sin Docker: `iniciar.bat` levanta PostgreSQL local, migra, siembra y abre backend y frontend. Con Docker: `docker compose up --build` (front en :80). Dev con hot-reload: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up`.
+Windows sin Docker: `iniciar.bat` levanta PostgreSQL local, migra y abre backend y frontend; ya no siembra las cuentas demo (a mano: `python seed_dev.py`). Con Docker: `docker compose up --build` (front en :80). Dev con hot-reload: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up`.
 
 CI (`.github/workflows/ci.yml`): backend = descarga de modelos (spaCy y Sentence Transformers) + ruff check + ruff format --check + `alembic upgrade head` y `alembic check` sobre SQLite + pytest con SQLite; frontend = lint + vitest + build. Ruff exige anotaciones de tipos (regla `ANN`), línea de 100 y `from __future__ import annotations` es la convención en todos los módulos.
 

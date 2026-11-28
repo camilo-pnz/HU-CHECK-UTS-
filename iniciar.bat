@@ -48,12 +48,11 @@ call alembic upgrade head
 if %ERRORLEVEL% neq 0 (
     echo.
     echo [ADVERTENCIA] Fallo al aplicar migraciones Alembic directamente.
-    echo Inicializando esquema y sembrando datos con script de respaldo...
-    ..\backend\.venv\Scripts\python.exe seed_dev.py
-) else (
-    REM Sembrar usuarios demo si no estan presentes
-    ..\backend\.venv\Scripts\python.exe seed_dev.py
+    echo Inicializando solo el esquema, sin datos de ejemplo...
+    ..\backend\.venv\Scripts\python.exe -c "from app.db.session import init_db; init_db()"
 )
+REM Ya no se siembran las cuentas demo en cada arranque. Para cargarlas a mano:
+REM   cd backend ^&^& python seed_dev.py
 cd /d "%~dp0"
 
 echo.
@@ -76,10 +75,9 @@ echo    Backend   -^>  http://localhost:8000
 echo    API Docs  -^>  http://localhost:8000/docs (Swagger UI)
 echo                   http://localhost:8000/redoc (ReDoc)
 echo.
-echo Credenciales de prueba (16 usuarios demo disponibles, contrasena: postgres):
-echo    Docente Principal:    docente@correo.uts.edu.co    / postgres
-echo    Estudiante Principal: estudiante@correo.uts.edu.co / postgres
-echo    (En el modal de login de la web encontraras el selector con los 16 usuarios)
+echo Las cuentas demo ya no se crean al arrancar.
+echo    Para cargarlas a mano: cd backend y ejecute python seed_dev.py
+echo    (contrasena de las cuentas demo: postgres)
 echo.
 echo ============================================================
 echo Deja abiertas las dos ventanas que se acaban de abrir para
