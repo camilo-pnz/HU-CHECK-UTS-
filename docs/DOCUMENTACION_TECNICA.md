@@ -516,6 +516,8 @@ npm run dev                   # http://localhost:5173  (proxy /api → localhost
 
 `iniciar.bat` inicia el servicio de PostgreSQL, crea la base `hucheck_db`, aplica las migraciones y abre el backend y el frontend en dos ventanas. No crea las cuentas demo: para cargarlas, ejecute `python seed_dev.py` desde `backend/`.
 
+`crear_usuarios.bat` (raíz del repositorio) abre un menú para crear cuentas **sin proyectos**: cargar las 16 cuentas demo (clave de desarrollo `postgres`, nunca con `ENVIRONMENT=production`) o crear un docente o un estudiante pidiendo correo, nombre y contraseña por consola. Usa la base de `backend/.env`; equivale a `python scripts/crear_usuarios.py demo|docente|estudiante`.
+
 ### 12.5 Docker
 
 ```powershell
