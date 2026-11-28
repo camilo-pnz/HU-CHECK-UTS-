@@ -114,10 +114,15 @@ def create_project(
     docente_id = body.docente_id
     estudiante_id = body.estudiante_id
 
-    # Si el creador es docente y no asignó otro evaluador, él es el docente evaluador
+    # Si el creador es docente y no asignó otro evaluador, él es el docente evaluador.
+    # El ADMIN no es docente: si no elige uno, se asigna por rotación como a un estudiante.
     if current_user.role in (UserRole.DOCENTE, UserRole.ADMIN):
         if not docente_id:
-            docente_id = current_user.id
+            docente_id = (
+                current_user.id
+                if current_user.role == UserRole.DOCENTE
+                else siguiente_docente_id(db)
+            )
         _exigir_usuario_con_rol(db, docente_id, UserRole.DOCENTE, "docente_id")
         _exigir_usuario_con_rol(db, estudiante_id, UserRole.ESTUDIANTE, "estudiante_id")
     # Estudiante: él es el responsable y el docente se asigna automáticamente (rotación

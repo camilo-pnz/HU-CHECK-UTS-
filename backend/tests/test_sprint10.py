@@ -340,3 +340,38 @@ def test_health_sprint10() -> None:
     data = client.get("/api/health").json()
     assert data["version"] == "0.10.0"
     assert data["sprint"] == 10
+
+
+# ─── Proyectos creados por el administrador ─────────────────────────────────
+
+
+def test_admin_crea_proyecto_con_docente_elegido_o_automatico(actores: dict[str, User]) -> None:
+    admin = _auth(actores["admin"])
+    r = client.post(
+        "/api/v1/projects",
+        json={
+            "name": "Proyecto del admin con docente",
+            "docente_id": actores["docente"].id,
+            "estudiante_id": actores["dueno"].id,
+        },
+        headers=admin,
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["docente_id"] == actores["docente"].id
+    assert r.json()["estudiante_id"] == actores["dueno"].id
+
+    # Sin docente elegido: no se le asigna el propio admin (no es docente) sino uno por rotación
+    r = client.post(
+        "/api/v1/projects", json={"name": "Proyecto del admin sin docente"}, headers=admin
+    )
+    assert r.status_code == 201, r.text
+    docente_id = r.json()["docente_id"]
+    assert docente_id is not None and docente_id != actores["admin"].id
+
+    # Un estudiante no sirve como docente
+    r = client.post(
+        "/api/v1/projects",
+        json={"name": "Proyecto con docente inválido", "docente_id": actores["dueno"].id},
+        headers=admin,
+    )
+    assert r.status_code == 422

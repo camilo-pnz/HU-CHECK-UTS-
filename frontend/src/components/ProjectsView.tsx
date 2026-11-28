@@ -205,6 +205,12 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
     queryFn: () => authApi.getUsers('ESTUDIANTE'),
     enabled: isAuthenticated() && isNewProjectModalOpen,
   })
+  // El administrador también elige el docente evaluador (un docente se asigna a sí mismo)
+  const { data: docentes = [] } = useQuery({
+    queryKey: ['users-docentes'],
+    queryFn: () => authApi.getUsers('DOCENTE'),
+    enabled: isAuthenticated() && isNewProjectModalOpen && user?.role === 'ADMIN',
+  })
 
   // ─── Mutations ─────────────────────────────────────────────────────────────
   const createProjectMutation = useMutation({
@@ -1326,6 +1332,37 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
                   <GraduationCap className="w-3.5 h-3.5 text-uts-verde-escudo" />
                   El docente evaluador se asigna automáticamente al crear el proyecto.
                 </p>
+              )}
+
+              {/* Admin: elegir el docente evaluador (si no elige, se asigna por rotación) */}
+              {user?.role === 'ADMIN' && (
+                <div>
+                  <label
+                    htmlFor="proyecto-docente"
+                    className="text-xs font-bold font-heading text-uts-tinta flex items-center gap-1.5 mb-1"
+                  >
+                    <GraduationCap className="w-3.5 h-3.5 text-uts-verde-escudo" />
+                    Docente evaluador (Opcional)
+                  </label>
+                  <select
+                    id="proyecto-docente"
+                    value={projectDocenteId || ''}
+                    onChange={(e) => setProjectDocenteId(e.target.value ? Number(e.target.value) : null)}
+                    className="w-full px-3.5 py-2 bg-uts-papel border border-uts-arena rounded-xl text-xs text-uts-tinta focus:outline-none focus:border-uts-verde-escudo"
+                  >
+                    <option value="">-- Asignar automáticamente --</option>
+                    {docentes.map((doc) => (
+                      <option key={doc.id} value={doc.id}>
+                        {doc.full_name} ({doc.email})
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[11px] text-uts-gris mt-1">
+                    {docentes.length === 0
+                      ? 'Todavía no hay docentes registrados: el proyecto quedará sin docente hasta que uno lo tome.'
+                      : 'Si no eliges uno, se asigna el docente con menos proyectos.'}
+                  </p>
+                </div>
               )}
 
               {/* Si es docente o admin: Asignar a Estudiante */}
