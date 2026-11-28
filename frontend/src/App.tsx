@@ -13,6 +13,7 @@ import { ToastContainer } from './components/Toast'
 import { SecurityBlockModal } from './components/SecurityBlockModal'
 import { SelectorCuentasPrueba } from './components/SelectorCuentasPrueba'
 import { useAppStore } from './store'
+import { authApi } from './api'
 
 export default function App() {
   const {
@@ -33,6 +34,28 @@ export default function App() {
 
   const isTeacherOrAdmin = user?.role === 'DOCENTE' || user?.role === 'ADMIN'
   const isAdmin = user?.role === 'ADMIN'
+
+  // El usuario guardado en el navegador puede estar desactualizado (por ejemplo, si lo
+  // promovieron a ADMIN después de iniciar sesión): al abrir la app se pide el perfil vigente.
+  const token = useAppStore((s) => s.token)
+  useEffect(() => {
+    if (!token) return
+    let vigente = true
+    authApi
+      .getMe()
+      .then((perfil) => {
+        const { token: actual, user: guardado, login } = useAppStore.getState()
+        if (vigente && actual === token && JSON.stringify(perfil) !== JSON.stringify(guardado)) {
+          login(token, perfil)
+        }
+      })
+      .catch(() => {
+        /* un token vencido lo maneja el interceptor de api/client.ts */
+      })
+    return () => {
+      vigente = false
+    }
+  }, [token])
 
   // Si el usuario cambia de rol o intenta acceder directamente a docente sin permisos, redirigir a playground
   useEffect(() => {
