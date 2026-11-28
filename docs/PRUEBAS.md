@@ -1,6 +1,6 @@
 # Plan y reporte de pruebas — HU-CHECK UTS
 
-**Versión probada:** 0.8.0 (Sprint 8) · **Rúbrica:** v3 (2.0.0) · **Fecha de ejecución:** 27 de noviembre de 2026
+**Versión probada:** 0.10.0 (Sprint 10) · **Rúbrica:** v3 (2.0.0) · **Fecha de ejecución:** 27 y 28 de noviembre de 2026
 **Entorno:** Windows 11, Python 3.12.10, Node.js 24.19, PostgreSQL local, Google Chrome (Playwright)
 
 ---
@@ -18,6 +18,7 @@
 9. [Pruebas del motor con el banco de HU](#9-pruebas-del-motor-con-el-banco-de-hu)
 10. [Exactitud del evaluador frente al Gold Standard](#10-exactitud-del-evaluador-frente-al-gold-standard)
 11. [Pruebas de seguridad y estrés](#11-pruebas-de-seguridad-y-estrés)
+11b. [Prueba de carga y ensayo de respaldo (Sprint 10)](#11b-prueba-de-carga-y-ensayo-de-respaldo-sprint-10)
 12. [Observaciones y defectos](#12-observaciones-y-defectos)
 13. [Cómo repetir las pruebas](#13-cómo-repetir-las-pruebas)
 
@@ -27,17 +28,19 @@
 
 | Nivel de prueba | Herramienta | Casos | Resultado |
 |---|---|---|---|
-| Unitarias e integración backend | pytest | 367 | ✅ 367 pasan |
-| Unitarias frontend | Vitest + Testing Library | 18 (6 archivos) | ✅ 18 pasan |
-| Análisis estático backend | Ruff (check + format) | 101 archivos | ✅ Sin errores |
+| Unitarias e integración backend | pytest | 387 | ✅ 387 pasan |
+| Unitarias frontend | Vitest + Testing Library | 23 (7 archivos) | ✅ 23 pasan |
+| Análisis estático backend | Ruff (check + format) | 113 archivos | ✅ Sin errores |
 | Análisis estático frontend | ESLint (0 advertencias) + `tsc --noEmit` | — | ✅ Sin errores |
 | Build de producción | `npm run build` | — | ✅ Compila (1 advertencia de tamaño) |
 | Funcionales de API (caja negra) | Script `pruebas_api.mjs` | 26 | ✅ 26 pasan |
 | Funcionales de interfaz | Playwright + capturas | 26 | ✅ 25 pasan · 1 con observación menor |
 | Banco de 10 HU de referencia | Script `pruebas_banco_hu.mjs` | 10 | 7 de 10 en la banda esperada · 3 diferencias documentadas |
 | Exactitud frente al Gold Standard (20 % de prueba, v2) | `calibrar_rubrica.py` | 60 HU | MAE 7.60 · Pearson 0.916 · 85 % de acierto de banda |
+| Carga (Sprint 10) | `prueba_carga.py` | 30 y 60 usuarios | ✅ 99,4 % y 99,5 % correctas · p95 0,14 s y 0,58 s |
+| Respaldo y restauración (Sprint 10) | `respaldo_bd.py` | 14 tablas | ✅ La copia restaurada coincide con el original |
 
-**Conclusión:** la versión 0.8.0 (que incorpora las correcciones del Scrum Master: alcance declarado, pestañas «Constructor» y «Producto Backlog» y requerimientos del docente) cumple los criterios de aceptación definidos: el 100 % de las pruebas automatizadas pasan, las funciones críticas por rol operan como se espera y los controles de seguridad responden con los códigos correctos. En el banco de referencia, 7 de 10 HU quedan en la banda esperada; las 3 diferencias se analizan en la sección 9. Se registran cinco observaciones en la sección 12; ninguna bloquea la entrega.
+**Conclusión:** la versión 0.10.0 (que añade al Sprint 8 los equipos, la decisión humana sobre historias parecidas, la administración de la rúbrica, el respaldo y la prueba de carga) cumple los criterios de aceptación definidos: el 100 % de las pruebas automatizadas pasan, la batería funcional de la API pasa completa contra 0.10.0, las funciones críticas por rol operan como se espera y los controles de seguridad responden con los códigos correctos. Con 60 usuarios simultáneos, el 95 % de las evaluaciones responde en menos de 0,6 s en el equipo de pruebas. En el banco de referencia, 7 de 10 HU quedan en la banda esperada; las 3 diferencias se analizan en la sección 9. Se registran siete observaciones en la sección 12; ninguna bloquea la entrega.
 
 ---
 
@@ -96,6 +99,7 @@ Comando: `pytest` (desde `backend/`) · Salida completa: [`pruebas/resultados/py
 | `test_regresion_ataques` | 126 | Regresión de los hallazgos de seguridad S1–S12, F1–F12 y N (escalada de privilegios, bypass del blindaje, inyección CSV, enumeración…) |
 | `test_rubrica_v3` | 37 | Topes de MAE y banda frente al Gold Standard, coherencia de la rúbrica |
 | `test_input_guard` | 36 | Blindaje: texto aleatorio, sin sentido, inyección y ofuscación; ninguna de las 300 HU legítimas queda bloqueada |
+| `test_sprint10` | 9 | Equipos (miembros ven y trabajan pero no administran; correo inexistente, docente o repetido rechazados; eliminar el equipo quita el acceso), decisión sobre pares parecidos (orden del par, reemplazo, deshacer, permisos y validaciones), administración de la rúbrica (solo ADMIN, apagar una regla cambia el puntaje y la versión «+1d», reglas protegidas, cambio de versión, bitácora) y health 0.10.0 |
 | `test_sprint8` | 16 | Requerimientos del docente: CRUD, códigos automáticos y duplicados (409), permisos (403 y 404), enlace HU → requerimiento, desvinculación al eliminar, blindaje, exportes; health 0.8.0 con el estado de la base de datos (activa e inactiva) |
 | `test_evaluator` | 24 | Reglas por dimensión, puntajes y explicación |
 | `test_sprint5` | 18 | Similitud semántica y duplicados |
@@ -121,7 +125,7 @@ Comando: `pytest` (desde `backend/`) · Salida completa: [`pruebas/resultados/py
 
 Comando: `npm run test` · Salida: [`pruebas/resultados/vitest_salida.txt`](pruebas/resultados/vitest_salida.txt)
 
-**Resultado: 6 archivos y 18 pruebas pasan.**
+**Resultado: 7 archivos y 23 pruebas pasan.**
 
 | Archivo | Qué cubre |
 |---|---|
@@ -129,6 +133,7 @@ Comando: `npm run test` · Salida: [`pruebas/resultados/vitest_salida.txt`](prue
 | `AuthModal.test.tsx` | Formulario de ingreso y registro; el login no muestra accesos a cuentas demo |
 | `LedBaseDatos.test.tsx` | Sin botón de sprints; led verde con la base activa y rojo con la base inactiva |
 | `SelectorCuentasPrueba.test.tsx` | Comando oculto Ctrl + Alt + - : se abre solo con modo demo y separa alumnos y docentes |
+| `Sprint10.test.tsx` | Equipo del proyecto (el dueño crea equipos; un miembro no ve los controles de administración) y pantalla de la rúbrica (versión activa, reglas apagadas, reglas protegidas y bitácora) |
 | `mensajeDeError.test.ts` | Traducción de errores de la API a mensajes |
 | `useExigirSesion.test.tsx` | Exigencia de sesión antes de usar la IA |
 
@@ -364,6 +369,25 @@ Las mejoras pendientes están en `PENDIENTES_SEGURIDAD.txt`.
 
 ---
 
+## 11b. Prueba de carga y ensayo de respaldo (Sprint 10)
+
+**Prueba de carga.** `backend/scripts/prueba_carga.py` simula estudiantes que durante 120 s evalúan historias del Gold Standard v2 (80 % de las acciones), consultan la rúbrica (10 %) y el estado del servicio (10 %), con una pausa de 1 a 3 s entre acciones. Se ejecutó contra un backend local de un solo proceso, como el del despliegue, con PostgreSQL local y sin el límite de peticiones por IP.
+
+| Usuarios | Peticiones/s | Correctas | Evaluar: media | p50 | p95 | p99 | Máximo |
+|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| 30 | 14,3 | 99,4 % | 0,061 s | 0,048 s | 0,136 s | 0,174 s | 0,273 s |
+| 60 | 26,5 | 99,5 % | 0,198 s | 0,142 s | 0,580 s | 0,945 s | 1,340 s |
+
+Las respuestas no correctas (11 y 17) son **422 del blindaje** sobre historias trampa del corpus (texto sin sentido a propósito y un escenario en inglés). Ninguna petición falló por error del servidor ni por tiempo de espera.
+
+> El equipo de pruebas tiene más capacidad que el plan B1 de Azure (un núcleo), así que en el despliegue los tiempos serán mayores. No se ejecutó contra Azure para no consumir crédito ni activar el límite por IP.
+
+**Hallazgo de la prueba (O-06).** En la primera corrida, cinco historias bloqueadas por el blindaje bastaron para que el sistema pausara la IP local durante 15 minutos (429 `USUARIO_PAUSADO`), incluido el ingreso con cuentas demo. Es el comportamiento diseñado, pero en un salón que sale a internet por una sola IP afectaría a todos los visitantes sin sesión.
+
+**Ensayo de respaldo.** Con `backend/scripts/respaldo_bd.py` contra el PostgreSQL local: respaldo de 60 KB en 1,6 s, restauración en una base nueva en 1,8 s y comparación de las 14 tablas con el mismo número de filas. Procedimiento completo en `docs/DESPLIEGUE.md`, sección 5.
+
+---
+
 ## 12. Observaciones y defectos
 
 | ID | Severidad | Descripción | Evidencia | Recomendación |
@@ -373,6 +397,9 @@ Las mejoras pendientes están en `PENDIENTES_SEGURIDAD.txt`.
 | O-03 | Informativa | 401 advertencias de depreciación en pytest, de dependencias como `python-jose` (`datetime.utcnow`). | `pytest_salida.txt` | Actualizar `python-jose` o migrar a `PyJWT`. |
 | O-04 | Informativa (CI) | El workflow de CI solo se activa en `main` y `develop`, y la rama de trabajo es `master`. | `.github/workflows/ci.yml` | Publicar `main` o agregar `master` a los disparadores. |
 | O-05 | Media (calibración) | Dos HU con un defecto estructural real quedan **Aprobadas**: HU-04 (sin beneficio, E003, 87 puntos) y HU-10 (Gherkin sin «Dado», CA005, 94 puntos). El motor detecta la regla, pero su tope no basta para bajar de 80. | Sección 9 | Revisar con el docente si E003 y CA005 deben poner un tope más bajo, recalibrar (`calibrar_rubrica.py`) y actualizar las bandas esperadas del banco. |
+
+| O-06 | Media (operación) | Los visitantes sin sesión se pausan por IP tras 5 bloqueos en 15 minutos. En un salón detrás de una sola IP pública, unos pocos textos bloqueados pausarían la evaluación anónima de todo el salón. | Sección 11b | Pedir inicio de sesión en clase (la pausa pasa a ser por usuario) o subir `GUARD_MAX_BLOCKS` para redes institucionales. |
+| O-07 | Baja (blindaje) | Si cada línea de un escenario Gherkin se envía como un criterio separado, el blindaje puede marcar líneas cortas («Dado que tengo un bolsillo») como texto sin sentido: con el corpus v2 partido por líneas se bloquearon 57 de 300 HU; partido por escenarios, 3. La interfaz envía escenarios completos. | Sección 11b | Evaluar el control «sin sentido» sobre el escenario completo y no línea por línea. |
 
 No se encontraron defectos que bloqueen la entrega.
 
@@ -392,6 +419,11 @@ npm run lint ; npm run test ; npx tsc --noEmit ; npm run build
 node docs/scripts/pruebas_api.mjs
 node docs/scripts/pruebas_banco_hu.mjs
 node docs/scripts/capturas.mjs        # regenera todas las capturas en docs/capturas/
+                                      # (las de la rúbrica exigen ADMIN_TOKEN de una cuenta ADMIN local)
+
+# Carga y respaldo (Sprint 10, desde backend/)
+python scripts/prueba_carga.py --url http://localhost:8020 --usuarios 30 --segundos 120
+python scripts/respaldo_bd.py respaldar
 ```
 
 > Los dos casos de la batería que provocan bloqueos (CP-API-03 y CP-API-04) usan una cuenta de estudiante dedicada, para que sus bloqueos no pausen la IP anónima. Aun así, si se ejecuta la batería más de dos veces en 15 minutos, esa cuenta queda pausada (429), que es el comportamiento esperado.

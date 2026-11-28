@@ -11,9 +11,11 @@ from app.api.v1.endpoints import (
     projects,
     requirements,
     reviews,
+    rubrica_admin,
     security_audit,
     semantic,
     stories,
+    teams,
 )
 from app.core.input_guard import blindar_entrada
 
@@ -42,6 +44,10 @@ api_router.include_router(security_audit.router)
 
 # Sprint 8: Requerimientos del docente desglosados en historias de usuario
 api_router.include_router(requirements.router)
+
+# Sprint 10: equipos, administración de la rúbrica (y decisiones de similitud en semantic)
+api_router.include_router(teams.router)
+api_router.include_router(rubrica_admin.router)
 
 
 @api_router.get("/ping", tags=["utils"])

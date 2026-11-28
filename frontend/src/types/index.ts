@@ -266,10 +266,25 @@ export interface DuplicatePairItem {
   nivel: string
   diagnostico: string
   recomendacion: string
+  /** Decisión humana sobre el par (Sprint 10); null si sigue pendiente */
+  decision?: SimilarityDecision | null
+}
+
+export type DecisionSimilitud = 'DUPLICADA' | 'NO_DUPLICADA'
+
+export interface SimilarityDecision {
+  id: number
+  story_a_id: number
+  story_b_id: number
+  decision: DecisionSimilitud
+  score: number | null
+  decidido_por: string | null
+  decidido_en: string
 }
 
 export interface ProjectSimilarityMatrix {
   project_id: number
+  pares_pendientes?: number
   total_stories: number
   duplicate_pairs_count: number
   indice_redundancia: number
@@ -486,3 +501,36 @@ export interface AssistConstructionResponse {
   latencia_ms: number
 }
 
+
+// ─── Sprint 10: Equipos y administración de la rúbrica ──────────────────────
+
+export interface TeamMember {
+  user_id: number
+  full_name: string
+  email: string
+}
+
+export interface Team {
+  id: number
+  project_id: number
+  name: string
+  members: TeamMember[]
+}
+
+export interface RubricRule {
+  id: string
+  nombre: string
+  descripcion: string
+  severidad: string
+  activa: boolean
+  protegida: boolean
+}
+
+export interface RubricAdminState {
+  archivo_activo: string
+  version_activa: string
+  reglas_desactivadas: string[]
+  versiones: { archivo: string; version: string; agregacion: string; activa: boolean }[]
+  dimensiones: { dimension: string; descripcion: string; peso: number; reglas: RubricRule[] }[]
+  cambios: { fecha: string; accion: string; detalle: string; usuario: string | null }[]
+}

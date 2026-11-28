@@ -18,6 +18,7 @@
 9. [Panel docente](#9-panel-docente)
 10. [Blindaje de seguridad](#10-blindaje-de-seguridad)
 11. [Guía INVEST](#11-guía-invest)
+11b. [Administración de la rúbrica](#11b-administración-de-la-rúbrica-solo-administrador)
 12. [Accesibilidad, tema y atajos](#12-accesibilidad-tema-y-atajos)
 13. [Preguntas frecuentes y solución de problemas](#13-preguntas-frecuentes-y-solución-de-problemas)
 14. [Glosario](#14-glosario)
@@ -74,20 +75,25 @@ El alcance está escrito en la propia herramienta: un resumen en el **Constructo
 
 ## 3. Roles y permisos
 
-| Función | Visitante | Estudiante | Docente |
-|---|:-:|:-:|:-:|
-| Evaluar y comparar historias | ✅ | ✅ | ✅ |
-| Consultar la Guía INVEST | ✅ | ✅ | ✅ |
-| Usar el asistente de IA | — | ✅ | ✅ |
-| Crear proyectos y guardar historias | — | ✅ | ✅ |
-| Registrar requerimientos del proyecto | — | — | ✅ |
-| Enlazar historias a un requerimiento | — | ✅ | ✅ |
-| Ver historial y versiones de una historia | — | ✅ | ✅ |
-| Panel docente: métricas, valoración y exportes | — | — | ✅ |
-| Revisar textos bloqueados por seguridad | — | — | ✅ |
+| Función | Visitante | Estudiante | Docente | Administrador |
+|---|:-:|:-:|:-:|:-:|
+| Evaluar y comparar historias | ✅ | ✅ | ✅ | ✅ |
+| Consultar la Guía INVEST | ✅ | ✅ | ✅ | ✅ |
+| Usar el asistente de IA | — | ✅ | ✅ | ✅ |
+| Crear proyectos y guardar historias | — | ✅ | ✅ | ✅ |
+| Crear equipos y agregar compañeros | — | ✅ (en sus proyectos) | ✅ | ✅ |
+| Registrar requerimientos del proyecto | — | — | ✅ | ✅ |
+| Enlazar historias a un requerimiento | — | ✅ | ✅ | ✅ |
+| Decidir si dos historias parecidas son duplicadas | — | ✅ | ✅ | ✅ |
+| Ver historial y versiones de una historia | — | ✅ | ✅ | ✅ |
+| Panel docente: métricas, valoración y exportes | — | — | ✅ | ✅ |
+| Revisar textos bloqueados por seguridad | — | — | ✅ | ✅ |
+| Elegir la versión de la rúbrica y apagar reglas | — | — | — | ✅ |
 
 - Al crear una cuenta desde la web, se registra como **Estudiante**. Para registrarse como **Docente** se necesita un **código de invitación** que entrega el administrador.
 - Cada proyecto tiene un **estudiante responsable** y un **docente asignado**. El sistema reparte automáticamente los proyectos nuevos entre los docentes.
+- Los **miembros de un equipo** ven el proyecto y escriben historias, pero no pueden editarlo ni eliminarlo.
+- La cuenta de **Administrador** no se crea desde la web: la crea quien instala el sistema con `python scripts/crear_admin.py` (ver la documentación técnica).
 
 ---
 
@@ -298,6 +304,27 @@ Para enlazar una historia que ya existe a un requerimiento, pulse **Editar** y e
 
 ![Matriz de similitud](capturas/21_historias_parecidas.png)
 
+El sistema solo **sugiere** que dos historias se parecen; la decisión es suya. Debajo de cada par aparecen dos botones:
+
+- **Es duplicada:** las dos historias piden lo mismo. Fusiónelas o elimine una.
+- **No es duplicada:** se parecen, pero piden cosas distintas. La alerta queda descartada y el par se muestra atenuado.
+
+La decisión queda guardada con el nombre de quien la tomó y la fecha, y el título de la lista indica cuántos pares siguen **sin decidir**. Con **Deshacer** el par vuelve a quedar pendiente. Si el docente toma otra decisión sobre el mismo par, la reemplaza.
+
+![Decisión sobre un par de historias parecidas](capturas/s10_decision_similitud.png)
+
+### 8.7 Equipo del proyecto
+
+En la sección **Equipo del proyecto** quien creó el proyecto (o su docente) organiza a los estudiantes que trabajan en él:
+
+1. Escriba un nombre (por ejemplo, *Equipo 1*) y pulse **Crear equipo**.
+2. En el campo del equipo, escriba el **correo con el que su compañero se registró** y pulse **Agregar**. Solo se pueden agregar cuentas de estudiante ya registradas.
+3. Con **Quitar** retira a un miembro y con **Eliminar equipo** borra el equipo. En ambos casos esas personas pierden el acceso al proyecto.
+
+Los miembros ven el proyecto en su Producto Backlog, escriben y editan historias y deciden sobre historias parecidas, pero no pueden editar ni eliminar el proyecto ni cambiar el equipo.
+
+![Equipo del proyecto](capturas/s10_equipo_proyecto.png)
+
 ---
 
 ## 9. Panel docente
@@ -396,6 +423,22 @@ La casilla **Solo reclamos pendientes** filtra los bloqueos que reclamaron los e
 La sección **Guía INVEST** empieza con el **alcance de HU-CHECK UTS** y después explica la rúbrica vigente: bandas de calidad, las cinco dimensiones y sus pesos, el estándar Gherkin, la similitud semántica, el acrónimo INVEST y las funciones del panel docente y de seguridad.
 
 ![Guía INVEST](capturas/27_guia_invest.png)
+
+---
+
+## 11b. Administración de la rúbrica (solo administrador)
+
+La pestaña **Rúbrica** solo aparece para la cuenta de administrador. Desde ahí se puede:
+
+- **Elegir la versión activa** entre las rúbricas calibradas: v1.3.0 (puntúa por descuentos), v2.0.0 (la de fábrica, puntúa por topes) y v2.1.0 (candidata). Las evaluaciones nuevas usan la versión elegida; las anteriores conservan la suya.
+- **Apagar o encender reglas.** Una regla apagada deja de restar puntos y de mostrarse en los resultados. Mientras haya reglas apagadas, cada evaluación registra la versión con un sufijo, por ejemplo «2.0.0+1d» (una regla apagada), para que se sepa con qué configuración se calificó.
+- **Consultar la bitácora:** cada cambio queda registrado con el administrador que lo hizo y la fecha.
+
+Los **topes y pesos no se editan** desde la aplicación, porque provienen de la calibración con el Gold Standard; cambiarlos a mano dañaría la exactitud del evaluador. Las reglas de seguridad y de texto sin sentido (GIB y SEC) están **siempre activas**.
+
+![Administración de la rúbrica](capturas/s10_rubrica_admin.png)
+
+![Bitácora de cambios de la rúbrica](capturas/s10_rubrica_bitacora.png)
 
 ---
 

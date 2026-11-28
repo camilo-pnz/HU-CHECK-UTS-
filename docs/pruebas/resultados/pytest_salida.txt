@@ -1,9 +1,9 @@
-........................................................................ [ 19%]
-........................................................................ [ 39%]
-........................................................................ [ 58%]
-........................................................................ [ 78%]
-........................................................................ [ 98%]
-.......                                                                  [100%]
+........................................................................ [ 18%]
+........................................................................ [ 37%]
+........................................................................ [ 55%]
+........................................................................ [ 74%]
+........................................................................ [ 93%]
+...........................                                              [100%]
 ============================== warnings summary ===============================
 .venv\Lib\site-packages\starlette\testclient.py:40
   C:\Users\camil\OneDrive\Desktop\U\TG\HU-CHECK-UTS\backend\.venv\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
@@ -20,6 +20,7 @@ tests/test_deletion_and_criteria.py: 27 warnings
 tests/test_docente_filter.py: 4 warnings
 tests/test_regresion_ataques.py: 209 warnings
 tests/test_security_blocks.py: 23 warnings
+tests/test_sprint10.py: 79 warnings
 tests/test_sprint5.py: 2 warnings
 tests/test_sprint6.py: 9 warnings
 tests/test_sprint7.py: 10 warnings
@@ -29,5 +30,4 @@ tests/test_sprint8.py: 73 warnings
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 - generated xml file: C:\Users\camil\OneDrive\Desktop\U\TG\HU-CHECK-UTS\docs\pruebas\resultados\pytest_junit.xml -
-367 passed, 401 warnings in 108.26s (0:01:48)
-exit=0
+387 passed, 480 warnings in 107.48s (0:01:47)

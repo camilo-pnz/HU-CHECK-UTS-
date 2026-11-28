@@ -310,8 +310,8 @@ def test_exportes_incluyen_requerimiento(proyecto: Project, actores: dict[str, U
 
 def test_health_sprint8() -> None:
     data = client.get("/api/health").json()
-    assert data["version"] == "0.8.0"
-    assert data["sprint"] == 8
+    assert tuple(map(int, data["version"].split("."))) >= (0, 8, 0)
+    assert data["sprint"] >= 8
     assert data["base_datos"] == "activa"
 
 

@@ -8,9 +8,10 @@ import { TeacherReviewModal } from './TeacherReviewModal'
 import { RoleBadge } from './RoleBadge'
 import { CriteriaEditorModal } from './CriteriaEditorModal'
 import { RequirementModal } from './RequirementModal'
+import { TeamPanel } from './TeamPanel'
 import { Chip } from './Banda'
 import { bandaDeTexto } from './bandas'
-import type { Requirement, RequirementInput, Story } from '../types'
+import type { DecisionSimilitud, Requirement, RequirementInput, Story } from '../types'
 import {
   Plus,
   Sparkles,
@@ -372,6 +373,40 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
     },
   })
 
+  // Decisión humana sobre pares parecidos (Sprint 10)
+  const decidePairMutation = useMutation({
+    mutationFn: (params: {
+      story_a_id: number
+      story_b_id: number
+      decision: DecisionSimilitud
+      score?: number
+    }) => semanticApi.decidePair(selectedProjectId as number, params),
+    onSuccess: (d) => {
+      queryClient.invalidateQueries({ queryKey: ['project-matrix', selectedProjectId] })
+      addToast(
+        'success',
+        d.decision === 'DUPLICADA'
+          ? 'Par marcado como duplicado: fusiona las historias o elimina una.'
+          : 'Par marcado como no duplicado: la alerta queda descartada.'
+      )
+    },
+    onError: (err: unknown) => {
+      addToast('error', mensajeDeError(err, 'No se pudo guardar la decisión.'))
+    },
+  })
+
+  const undoPairMutation = useMutation({
+    mutationFn: (decisionId: number) =>
+      semanticApi.undoDecision(selectedProjectId as number, decisionId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['project-matrix', selectedProjectId] })
+      addToast('info', 'Decisión deshecha: el par vuelve a quedar pendiente.')
+    },
+    onError: (err: unknown) => {
+      addToast('error', mensajeDeError(err, 'No se pudo deshacer la decisión.'))
+    },
+  })
+
   const claimProjectMutation = useMutation({
     mutationFn: (projectId: number) => projectsApi.claim(projectId),
     onSuccess: (proyecto) => {
@@ -627,6 +662,9 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
                   )}
                 </div>
               </section>
+
+              {/* Equipo del proyecto (Sprint 10) */}
+              <TeamPanel project={activeProject} />
 
               {/* Requerimientos del docente (Sprint 8): el estudiante los desglosa en historias */}
               {(() => {
@@ -2191,7 +2229,10 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
                 {/* 3. Pares duplicados / redundantes */}
                 <div className="space-y-2">
                   <span className="text-xs font-bold text-uts-tinta block font-heading">
-                    Pares con Alta Redundancia o Duplicados ({projectMatrix.duplicate_pairs.length}):
+                    Pares con Alta Redundancia o Duplicados ({projectMatrix.duplicate_pairs.length}
+                    {projectMatrix.pares_pendientes !== undefined &&
+                      `, ${projectMatrix.pares_pendientes} sin decidir`}
+                    ):
                   </span>
 
                   {projectMatrix.duplicate_pairs.length === 0 ? (
@@ -2206,7 +2247,9 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
                       {projectMatrix.duplicate_pairs.map((pair, idx) => (
                         <div
                           key={idx}
-                          className="p-3.5 rounded-xl bg-uts-papel border border-uts-arena flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-sm"
+                          className={`p-3.5 rounded-xl bg-uts-papel border border-uts-arena flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 text-xs shadow-sm ${
+                            pair.decision?.decision === 'NO_DUPLICADA' ? 'opacity-70' : ''
+                          }`}
                         >
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
@@ -2240,6 +2283,54 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
                             <span className="text-[9px] uppercase font-bold text-uts-gris block font-heading">
                               Similitud
                             </span>
+                          </div>
+
+                          {/* Decisión humana (Sprint 10): el motor sugiere, la persona decide */}
+                          <div className="w-full basis-full border-t border-uts-arena pt-2.5">
+                            {pair.decision ? (
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-[11px] text-uts-tinta">
+                                  <strong className="font-bold">
+                                    {pair.decision.decision === 'DUPLICADA'
+                                      ? 'Marcada como duplicada'
+                                      : 'Marcada como no duplicada'}
+                                  </strong>
+                                  {pair.decision.decidido_por && ` por ${pair.decision.decidido_por}`}
+                                  {' el '}
+                                  {new Date(pair.decision.decidido_en).toLocaleDateString('es-CO')}
+                                </span>
+                                <button
+                                  type="button"
+                                  disabled={undoPairMutation.isPending}
+                                  onClick={() => pair.decision && undoPairMutation.mutate(pair.decision.id)}
+                                  className="text-[11px] font-bold text-enlace hover:underline"
+                                >
+                                  Deshacer
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-[11px] text-uts-gris">¿Qué decides sobre este par?</span>
+                                {(['DUPLICADA', 'NO_DUPLICADA'] as const).map((decision) => (
+                                  <button
+                                    key={decision}
+                                    type="button"
+                                    disabled={decidePairMutation.isPending}
+                                    onClick={() =>
+                                      decidePairMutation.mutate({
+                                        story_a_id: pair.story_a.id,
+                                        story_b_id: pair.story_b.id,
+                                        decision,
+                                        score: pair.score,
+                                      })
+                                    }
+                                    className="rounded-lg border border-uts-arena px-2.5 py-1 text-[11px] font-bold text-uts-tinta hover:border-uts-verde-escudo"
+                                  >
+                                    {decision === 'DUPLICADA' ? 'Es duplicada' : 'No es duplicada'}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </div>
                       ))}

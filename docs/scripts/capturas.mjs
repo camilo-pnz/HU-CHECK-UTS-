@@ -476,6 +476,81 @@ await paso('p05', async () => {
   await foto('p05_proyectos_sin_sesion')
 })
 
+// ─── Sprint 10: equipos, decisión sobre similitud y administración de la rúbrica ──
+
+async function idProyectoDemo(token) {
+  const proyectos = (await api('GET', '/projects', token)) || []
+  return proyectos.find((p) => p.name === PROYECTO_DEMO)?.id
+}
+
+await paso('s10_equipo', async () => {
+  const token = await sesion('estudiante@correo.uts.edu.co')
+  const pid = await idProyectoDemo(token)
+  // Un equipo con dos compañeros (idempotente). No usar a Camila: la batería de API la usa
+  // como estudiante ajeno al proyecto (CP-API-14 y CP-API-25)
+  let equipos = (await api('GET', `/projects/${pid}/teams`, token)) || []
+  let equipo = equipos.find((t) => t.name === 'Equipo 1')
+  if (!equipo) equipo = await api('POST', `/projects/${pid}/teams`, token, { name: 'Equipo 1' })
+  for (const correo of ['estudiante.mateo@correo.uts.edu.co', 'estudiante.valentina@correo.uts.edu.co']) {
+    if (!equipo.members.some((m) => m.email === correo)) {
+      equipo = (await api('POST', `/teams/${equipo.id}/members`, token, { email: correo })) || equipo
+    }
+  }
+  await abrirProyectoDemo()
+  await page.locator('#seccion-equipos').waitFor()
+  await foto('s10_equipo_proyecto', { elemento: page.locator('#seccion-equipos'), espera: 1000 })
+})
+
+await paso('s10_decision', async () => {
+  const token = await sesion('estudiante@correo.uts.edu.co')
+  const pid = await idProyectoDemo(token)
+  const matriz = await api('GET', `/semantic/projects/${pid}/matrix`, token)
+  const pares = matriz?.duplicate_pairs || []
+  // El primer par queda decidido; el resto, pendiente, para mostrar los dos estados
+  for (const par of pares) {
+    if (par.decision) await api('DELETE', `/semantic/projects/${pid}/decisions/${par.decision.id}`, token)
+  }
+  if (pares[0]) {
+    await api('PUT', `/semantic/projects/${pid}/decisions`, token, {
+      story_a_id: pares[0].story_a.id,
+      story_b_id: pares[0].story_b.id,
+      decision: 'NO_DUPLICADA',
+      score: pares[0].score,
+    })
+  }
+  await abrirProyectoDemo()
+  await boton('Historias parecidas').click()
+  await page.waitForLoadState('networkidle')
+  const lista = page.getByText(/Pares con Alta Redundancia/).first()
+  await lista.waitFor()
+  await lista.evaluate((e) => e.scrollIntoView({ block: 'start' }))
+  await foto('s10_decision_similitud', { espera: 1500 })
+  await page.keyboard.press('Escape')
+})
+
+await paso('s10_rubrica', async () => {
+  const token = process.env.ADMIN_TOKEN
+  if (!token) throw new Error('Defina ADMIN_TOKEN (token de una cuenta ADMIN local)')
+  await page.goto(BASE)
+  const me = await (await page.request.get(`${BASE}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${token}` } })).json()
+  await page.evaluate(({ token, user }) => {
+    const prev = JSON.parse(localStorage.getItem('hu-check-auth') || '{"state":{},"version":1}')
+    prev.state.token = token
+    prev.state.user = user
+    prev.state.activeTab = 'rubrica'
+    localStorage.setItem('hu-check-auth', JSON.stringify(prev))
+  }, { token, user: me })
+  // Una regla apagada para que se vea el estado y la bitácora; al final se vuelve a encender
+  await api('PUT', '/admin/rubrica/reglas/C011', token, { activa: false })
+  await page.reload()
+  await page.waitForLoadState('networkidle')
+  await page.locator('#rubrica-versiones').waitFor()
+  await foto('s10_rubrica_admin', { espera: 1000 })
+  await desplazarA('#rubrica-bitacora', 120)
+  await foto('s10_rubrica_bitacora', { espera: 800 })
+  await api('PUT', '/admin/rubrica/reglas/C011', token, { activa: true })
+})
+
 await browser.close()
 if (fallos.length) {
   console.log('\nPasos con fallos:\n' + fallos.join('\n'))

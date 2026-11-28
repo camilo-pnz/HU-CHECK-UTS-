@@ -285,5 +285,5 @@ def test_health_check_sprint7() -> None:
     data = resp.json()
     assert data["status"] == "ok"
     # Los sprints posteriores suben la versión; esta prueba solo exige no retroceder
-    assert data["version"] in ("0.7.0", "0.8.0")
-    assert data["sprint"] in (7, 8)
+    assert tuple(map(int, data["version"].split("."))) >= (0, 7, 0)
+    assert data["sprint"] >= 7

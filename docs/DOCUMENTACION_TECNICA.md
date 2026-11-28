@@ -1,6 +1,6 @@
 # Documentación técnica — HU-CHECK UTS
 
-**Versión:** 0.8.0 (Sprint 8) · **Rúbrica activa:** v3 (2.0.0) · **Fecha:** noviembre de 2026
+**Versión:** 0.10.0 (Sprint 10) · **Rúbrica activa:** v3 (2.0.0) · **Fecha:** noviembre de 2026
 
 ---
 
@@ -320,10 +320,25 @@ Base: `/api/v1`. Documentación interactiva: **Swagger UI** en `/docs` y **ReDoc
 | POST | `/semantic/check-duplicates` | Verificar duplicados | 🔒 |
 | GET | `/semantic/projects/{id}/matrix` | Matriz de similitud del proyecto | 🔒 |
 | GET | `/semantic/stories/{id}/duplicates` | Historias parecidas | 🔒 |
+| PUT | `/semantic/projects/{id}/decisions` | Registrar si un par parecido es o no duplicado (Sprint 10; reemplaza la decisión anterior del par) | 🔒 |
+| DELETE | `/semantic/projects/{id}/decisions/{decision_id}` | Deshacer una decisión (el par vuelve a quedar pendiente) | 🔒 |
 | GET | `/analytics/projects/{id}` | Métricas del proyecto | 🔒 |
 | POST / GET | `/stories/{id}/reviews` | Registrar o listar valoraciones docentes | 🔒 |
 | DELETE | `/reviews/{id}` | Eliminar una valoración | 🔒 |
 | GET | `/exports/projects/{id}/csv` · `/xlsx` · `/json` | Reportes del proyecto | 🔒 |
+
+### Equipos y administración de la rúbrica (Sprint 10)
+
+| Método | Ruta | Descripción | Auth |
+|---|---|---|:-:|
+| GET | `/projects/{id}/teams` | Equipos del proyecto y sus miembros (quien vea el proyecto) | 🔒 |
+| POST | `/projects/{id}/teams` | Crear un equipo (quien administra el proyecto; 409 si el nombre se repite) | 🔒 |
+| DELETE | `/teams/{id}` | Eliminar un equipo | 🔒 |
+| POST | `/teams/{id}/members` | Agregar un estudiante registrado por su correo (404 si no hay estudiante activo con ese correo; 409 si ya está) | 🔒 |
+| DELETE | `/teams/{id}/members/{user_id}` | Quitar a un miembro | 🔒 |
+| GET | `/admin/rubrica` | Rúbrica activa, versiones seleccionables, reglas y bitácora (solo ADMIN) | 🔒 |
+| PUT | `/admin/rubrica/version` | Activar `rubrica_v2.yml`, `rubrica_v3.yml` o `rubrica_v4.yml` (solo ADMIN) | 🔒 |
+| PUT | `/admin/rubrica/reglas/{id}` | Encender o apagar una regla; las GIB y SEC no se pueden apagar (422) | 🔒 |
 
 ### Asistente y seguridad
 
@@ -369,7 +384,10 @@ Base: `/api/v1`. Documentación interactiva: **Swagger UI** en `/docs` y **ReDoc
 | `evaluation_results` | Una fila por evaluación: puntaje, banda, dimensiones y hallazgos (JSON) y versión de la rúbrica. |
 | `expert_reviews` | Valoraciones docentes: puntaje, banda, comentarios y desglose por dimensión. |
 | `security_blocks` | Bloqueos del blindaje: tipo, campo, fragmento, IP, estado y reclamo. |
-| `teams`, `team_members` | Equipos de trabajo por proyecto. |
+| `teams`, `team_members` | Equipos de trabajo por proyecto (Sprint 10): los miembros (solo estudiantes) ven el proyecto y trabajan en él, sin administrarlo. |
+| `similarity_decisions` | Decisión humana sobre un par de historias parecidas (Sprint 10): `story_a_id` < `story_b_id` (único por par), `decision` (`DUPLICADA` / `NO_DUPLICADA`), `score`, `decided_by_id`, `decided_at`. |
+| `rubric_settings` | Una fila con la rúbrica activa (`archivo`) y las reglas apagadas (`reglas_desactivadas`). Sin fila se usa `HU_RUBRICA_FILE` con todas sus reglas. |
+| `rubric_changes` | Bitácora de cambios de la rúbrica: acción, detalle, usuario y fecha. |
 
 **Migraciones Alembic** (`backend/alembic/versions/`):
 
@@ -379,6 +397,7 @@ Base: `/api/v1`. Documentación interactiva: **Swagger UI** en `/docs` y **ReDoc
 4. `d2e3f4a5b6c7_add_criterios_docente`
 5. `e3f4a5b6c7d8_add_security_blocks`
 6. `f4a5b6c7d8e9_add_project_requirements` (Sprint 8): tabla `project_requirements` y columna `user_stories.requirement_id`
+7. `a5b6c7d8e9f0_add_sprint10` (Sprint 10): tablas `similarity_decisions`, `rubric_settings` y `rubric_changes` (los equipos ya existían)
 
 Las migraciones son compatibles con SQLite y PostgreSQL:
 
@@ -408,6 +427,9 @@ Si PostgreSQL no responde, `db/session.py` cae a SQLite (`hucheck.db`).
   - por último, `proyecto_para_trabajar`.
   - El `requirement_id` de una HU debe pertenecer al mismo proyecto; si no, 422.
   - Los campos `title` y `description` pasan por el blindaje de entradas como texto libre.
+
+- **Equipos (Sprint 10):** `permisos.es_miembro` da a los miembros de un equipo los niveles *ver* y *trabajar*, nunca *administrar*. Crear equipos y agregar o quitar miembros exige `proyecto_para_administrar`.
+- **Administración de la rúbrica (Sprint 10):** solo ADMIN (`require_role`). La cuenta se crea con `python scripts/crear_admin.py correo "Nombre"`, que pide la contraseña por consola.
 
 ### 10.2 Controles OWASP
 
@@ -591,6 +613,9 @@ En el conjunto de control v1 la v3 obtiene MAE 5.87, Pearson 0.910 y 78.3 % de a
   4. recalibrar con `python scripts/calibrar_rubrica.py ajustar --aplicar` y validar con `validar`;
   5. `tests/test_rubrica_v3.py` impide que el MAE retroceda.
 - **No edite a mano** los topes ni los pesos de la v3 ni de la v4.
+- **Rúbrica configurable (Sprint 10):** `evaluator.configurar_rubrica(archivo, reglas_apagadas)` cambia la rúbrica del proceso y `services/rubrica_config.py` la guarda en `rubric_settings` y la recarga al arrancar. Una regla apagada sigue en el YAML (el código la consulta por id), pero sus topes y su descuento quedan en cero y su hallazgo se retira; la versión registrada lleva el sufijo `+Nd`. La configuración vive en memoria de un solo proceso, como el rate limit: con varias réplicas habría que leerla de la base en cada evaluación.
+- **Respaldo y recuperación:** `python scripts/respaldo_bd.py respaldar | restaurar | comparar` (detalle en `docs/DESPLIEGUE.md`, sección 5).
+- **Prueba de carga:** `python scripts/prueba_carga.py --url http://localhost:8020 --usuarios 30 --segundos 120` contra una copia local (nunca contra Azure).
 - **Nuevo campo de texto en un schema:** decida en qué constante `CAMPOS_*` de `input_guard.py` va.
 - **Cambio de esquema:** cree una migración con `alembic revision --autogenerate -m "..."` que sea compatible con SQLite y PostgreSQL.
 - **Si cambia el dataset:** regenere el corpus de dominio con `python scripts/build_dominio_hu.py`.

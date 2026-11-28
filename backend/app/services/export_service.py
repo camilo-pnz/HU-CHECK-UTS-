@@ -545,8 +545,8 @@ def export_project_to_json(project_id: int, db: Session) -> dict[str, Any]:
     return {
         "metadata": {
             "herramienta": "HU-CHECK UTS",
-            "version": "0.8.0",
-            "sprint": 8,
+            "version": "0.10.0",
+            "sprint": 10,
             "tipo_reporte": "Exportación Integral de Proyecto y Backlog",
         },
         "project": {

@@ -6,6 +6,9 @@ Tres niveles:
   - trabajar:     escribir en el proyecto (historias, reevaluar, criterios, valoraciones).
   - administrar:  editar los datos del proyecto o eliminarlo.
 
+Los estudiantes que están en un equipo del proyecto (Sprint 10) pueden verlo y trabajar en
+él, pero no administrarlo.
+
 Un proyecto sin docente asignado es VISIBLE para cualquier docente (para poder tomarlo con
 POST /projects/{id}/claim), pero solo su dueño o un ADMIN puede trabajar en él o administrarlo.
 
@@ -24,12 +27,17 @@ from app.models.user import User, UserRole
 NO_ENCONTRADO = "Proyecto no encontrado."
 
 
+def es_miembro(project: Project, user: User) -> bool:
+    """El estudiante está en algún equipo del proyecto."""
+    return any(m.user_id == user.id for t in project.teams for m in t.members)
+
+
 def puede_ver(project: Project, user: User) -> bool:
     if user.role == UserRole.ADMIN:
         return True
     if user.role == UserRole.DOCENTE:
         return project.docente_id in (None, user.id) or project.owner_id == user.id
-    return user.id in (project.owner_id, project.estudiante_id)
+    return user.id in (project.owner_id, project.estudiante_id) or es_miembro(project, user)
 
 
 def puede_trabajar(project: Project, user: User) -> bool:
@@ -37,7 +45,7 @@ def puede_trabajar(project: Project, user: User) -> bool:
         return True
     if user.role == UserRole.DOCENTE:
         return user.id in (project.docente_id, project.owner_id)
-    return user.id in (project.owner_id, project.estudiante_id)
+    return user.id in (project.owner_id, project.estudiante_id) or es_miembro(project, user)
 
 
 def puede_administrar(project: Project, user: User) -> bool:

@@ -86,6 +86,7 @@ def consultar_rubrica() -> dict:
                 "descripcion": d["descripcion"],
                 "reglas": [
                     {k: reg[k] for k in ("id", "nombre", "descripcion", "severidad", "descuento")}
+                    | {"activa": not reg.get("desactivada", False)}
                     for reg in d["reglas"]
                 ],
             }

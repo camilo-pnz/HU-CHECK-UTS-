@@ -31,7 +31,21 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # El modelo de similitud tarda unos segundos en cargar: se precarga en un hilo para que
     # la API responda desde el inicio y la primera comparación no espere.
     precargar_modelo_en_segundo_plano()
+    _aplicar_configuracion_de_rubrica()
     yield
+
+
+def _aplicar_configuracion_de_rubrica() -> None:
+    """Rúbrica y reglas apagadas que eligió el administrador (Sprint 10)."""
+    from app.db.session import SessionLocal, init_db
+    from app.services.rubrica_config import cargar_desde_bd
+
+    try:
+        init_db()
+        with SessionLocal() as db:
+            cargar_desde_bd(db)
+    except Exception:  # noqa: BLE001 - sin base disponible se usa la rúbrica de fábrica
+        pass
 
 
 app = FastAPI(
@@ -40,7 +54,7 @@ app = FastAPI(
         "API para la evaluación inteligente de calidad de historias de usuario "
         "en proyectos académicos de software."
     ),
-    version="0.8.0",
+    version="0.10.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -85,9 +99,9 @@ async def health_check() -> dict:
         "status": "ok",
         # Estado de la base de datos: el frontend lo muestra como un led verde o rojo
         "base_datos": "activa" if bd_activa else "inactiva",
-        "version": "0.8.0",
-        "sprint": 8,
-        "sprint_title": "Alineación Scrum: Constructor, Producto Backlog y Requerimientos",
+        "version": "0.10.0",
+        "sprint": 10,
+        "sprint_title": "Cierre del alcance: equipos, decisión sobre similitud y administración de la rúbrica",
         # El selector oculto de cuentas de prueba (Ctrl + Alt + -) solo funciona si está activo
         "demo_mode": settings.demo_activo,
         # spacy_es_core_news_md = respaldo menos preciso (falta el modelo de Sentence Transformers)

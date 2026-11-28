@@ -4,12 +4,15 @@ Endpoints de Similitud Semántica, Detección de Duplicados y Matriz de Backlog 
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, get_db
-from app.api.permisos import NO_ENCONTRADO, puede_ver
+from app.api.permisos import NO_ENCONTRADO, proyecto_para_trabajar, puede_ver
 from app.models.project import Project
+from app.models.similarity_decision import SimilarityDecision
 from app.models.story import UserStory
 from app.models.user import User
 from app.nlp.similarity import (
@@ -25,6 +28,8 @@ from app.schemas.semantic import (
     ProjectSimilarityMatrixResponse,
     SemanticSimilarityRequest,
     SemanticSimilarityResponse,
+    SimilarityDecisionIn,
+    SimilarityDecisionOut,
 )
 
 router = APIRouter(prefix="/semantic", tags=["semantic"])
@@ -138,8 +143,21 @@ def get_project_similarity_matrix(
         stories=stories_data, duplicate_threshold=threshold
     )
 
+    # Decisión humana de cada par (Sprint 10): el motor sugiere, la persona decide
+    decisiones = {
+        (d.story_a_id, d.story_b_id): d
+        for d in db.query(SimilarityDecision).filter(SimilarityDecision.project_id == project_id)
+    }
+    pendientes = 0
+    for par in matrix_result["duplicate_pairs"]:
+        d = decisiones.get(_clave_par(par["story_a"]["id"], par["story_b"]["id"]))
+        par["decision"] = _decision_out(d).model_dump(mode="json") if d else None
+        if d is None:
+            pendientes += 1
+
     return ProjectSimilarityMatrixResponse(
         project_id=project_id,
+        pares_pendientes=pendientes,
         total_stories=matrix_result["total_stories"],
         duplicate_pairs_count=matrix_result["duplicate_pairs_count"],
         indice_redundancia=matrix_result["indice_redundancia"],
@@ -203,3 +221,86 @@ def get_story_duplicates_in_project(
         threshold_used=threshold,
         modelo_usado=model_name,
     )
+
+
+# ─── Decisión humana sobre pares parecidos (Sprint 10) ───────────────────────
+
+
+def _clave_par(a: int, b: int) -> tuple[int, int]:
+    return (a, b) if a < b else (b, a)
+
+
+def _decision_out(d: SimilarityDecision) -> SimilarityDecisionOut:
+    return SimilarityDecisionOut(
+        id=d.id,
+        story_a_id=d.story_a_id,
+        story_b_id=d.story_b_id,
+        decision=d.decision,
+        score=d.score,
+        decidido_por=d.decided_by.full_name if d.decided_by else None,
+        decidido_en=d.decided_at,
+    )
+
+
+@router.put(
+    "/projects/{project_id}/decisions",
+    response_model=SimilarityDecisionOut,
+    summary="Registrar si un par de historias parecidas es o no un duplicado",
+)
+def registrar_decision(
+    project_id: int,
+    body: SimilarityDecisionIn,
+    current_user: CurrentUser,
+    db: Session = Depends(get_db),
+) -> SimilarityDecisionOut:
+    """
+    Guarda la decisión de un estudiante o docente sobre una alerta de similitud. Si el par ya
+    tenía decisión, se reemplaza y queda registrado quién la tomó y cuándo.
+    """
+    proyecto_para_trabajar(db, project_id, current_user)
+    if body.story_a_id == body.story_b_id:
+        raise HTTPException(status_code=422, detail="Elige dos historias distintas.")
+    a, b = _clave_par(body.story_a_id, body.story_b_id)
+    historias = (
+        db.query(UserStory)
+        .filter(UserStory.id.in_((a, b)), UserStory.project_id == project_id)
+        .count()
+    )
+    if historias != 2:
+        raise HTTPException(status_code=422, detail="Las dos historias deben ser del proyecto.")
+
+    d = (
+        db.query(SimilarityDecision)
+        .filter(SimilarityDecision.story_a_id == a, SimilarityDecision.story_b_id == b)
+        .first()
+    )
+    if d is None:
+        d = SimilarityDecision(project_id=project_id, story_a_id=a, story_b_id=b)
+        db.add(d)
+    d.decision = body.decision.value
+    d.score = body.score
+    d.decided_by_id = current_user.id
+    d.decided_at = datetime.now(UTC)
+    db.commit()
+    db.refresh(d)
+    return _decision_out(d)
+
+
+@router.delete(
+    "/projects/{project_id}/decisions/{decision_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Deshacer una decisión (el par vuelve a quedar pendiente)",
+)
+def deshacer_decision(
+    project_id: int,
+    decision_id: int,
+    current_user: CurrentUser,
+    db: Session = Depends(get_db),
+) -> Response:
+    proyecto_para_trabajar(db, project_id, current_user)
+    d = db.get(SimilarityDecision, decision_id)
+    if d is None or d.project_id != project_id:
+        raise HTTPException(status_code=404, detail="Decisión no encontrada.")
+    db.delete(d)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

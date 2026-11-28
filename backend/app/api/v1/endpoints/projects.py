@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import or_
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, get_db
@@ -14,6 +14,7 @@ from app.api.permisos import (
 )
 from app.core.sanitizer import sanitize_text
 from app.models.project import Project, ProjectCriterion, ProjectStatus
+from app.models.team import Team, TeamMember
 from app.models.user import User, UserRole
 from app.schemas.project import (
     ProjectCreate,
@@ -76,7 +77,12 @@ def list_projects(
             .limit(limit)
             .all()
         )
-    # Estudiante: proyectos creados por él o asignados a él
+    # Estudiante: proyectos creados por él, asignados a él o de un equipo al que pertenece
+    de_mis_equipos = (
+        select(Team.project_id)
+        .join(TeamMember, TeamMember.team_id == Team.id)
+        .where(TeamMember.user_id == current_user.id)
+    )
     return (
         db.query(Project)
         .filter(
@@ -84,6 +90,7 @@ def list_projects(
             or_(
                 Project.owner_id == current_user.id,
                 Project.estudiante_id == current_user.id,
+                Project.id.in_(de_mis_equipos),
             ),
         )
         .order_by(Project.created_at.desc())

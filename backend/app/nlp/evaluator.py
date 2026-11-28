@@ -48,17 +48,65 @@ _SCORE_MAX = 100.0
 # ─── Carga de recursos (singletons) ──────────────────────────────────────────
 
 
-@lru_cache(maxsize=1)
-def _load_rubrica() -> dict:
-    """Carga y cachea la rúbrica YAML."""
-    with open(_RUBRICA_PATH, encoding="utf-8") as f:
-        return yaml.safe_load(f)
-
-
 def cargar_rubrica(nombre: str) -> dict:
     """Carga una rúbrica por nombre de archivo (calibración y comparación entre versiones)."""
     with open(_RUBRICA_PATH.parent / nombre, encoding="utf-8") as f:
         return yaml.safe_load(f)
+
+
+# Rúbricas que el administrador puede activar desde la interfaz (Sprint 10). La v1 usa
+# detectores con frases literales del dataset y queda solo para comparación.
+RUBRICAS_SELECCIONABLES = ("rubrica_v2.yml", "rubrica_v3.yml", "rubrica_v4.yml")
+# Reglas de seguridad y de texto sin sentido: no se pueden apagar
+PREFIJOS_PROTEGIDOS = ("GIB", "SEC")
+
+# Configuración vigente (un solo proceso: ver CMD del Dockerfile). La persiste
+# app.services.rubrica_config en la tabla rubric_settings y la carga al arrancar.
+_config: dict[str, Any] = {"archivo": _RUBRICA_FILE, "desactivadas": frozenset()}
+
+
+def regla_protegida(regla_id: str) -> bool:
+    return regla_id.startswith(PREFIJOS_PROTEGIDOS)
+
+
+@lru_cache(maxsize=8)
+def _rubrica_configurada(archivo: str, desactivadas: frozenset[str]) -> dict:
+    """
+    Rúbrica de un archivo con algunas reglas apagadas. Una regla apagada sigue en el YAML
+    (el código la consulta por id) pero no pone topes ni descuenta, y su hallazgo se retira
+    del resultado. Los topes y pesos de las demás reglas no cambian.
+    """
+    rubrica = cargar_rubrica(archivo)
+    rubrica["archivo"] = archivo
+    rubrica["version_base"] = str(rubrica.get("version", ""))
+    rubrica["reglas_desactivadas"] = sorted(desactivadas)
+    for info in rubrica["dimensiones"].values():
+        for regla in info["reglas"]:
+            if regla["id"] in desactivadas:
+                regla["desactivada"] = True
+                regla["topes"] = {}
+                regla["descuento"] = 0
+    if desactivadas:
+        # Queda en cada evaluación (columna de 20 caracteres): «2.0.0+3d» = 3 reglas apagadas
+        rubrica["version"] = f"{rubrica['version_base']}+{len(desactivadas)}d"
+    return rubrica
+
+
+def _load_rubrica() -> dict:
+    """Rúbrica activa con la configuración vigente."""
+    return _rubrica_configurada(_config["archivo"], _config["desactivadas"])
+
+
+def configurar_rubrica(archivo: str, desactivadas: set[str] | frozenset[str]) -> None:
+    """Cambia la rúbrica activa del proceso (lo llama app.services.rubrica_config)."""
+    if archivo not in RUBRICAS_SELECCIONABLES:
+        raise ValueError(f"Rúbrica no seleccionable: {archivo}")
+    _config["archivo"] = archivo
+    _config["desactivadas"] = frozenset(r for r in desactivadas if not regla_protegida(r))
+
+
+def configuracion_rubrica() -> tuple[str, frozenset[str]]:
+    return _config["archivo"], _config["desactivadas"]
 
 
 def get_rubrica() -> dict:
@@ -83,10 +131,15 @@ def get_spacy_nlp() -> spacy.Language:
     return _load_nlp()
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=4)
+def _ruleset_de(archivo: str) -> HURuleSet:
+    """Conjunto de reglas de un archivo de rúbrica (no depende de las reglas apagadas)."""
+    return HURuleSet(_load_nlp(), _rubrica_configurada(archivo, frozenset()))
+
+
 def _load_ruleset() -> HURuleSet:
-    """Carga y cachea el conjunto de reglas (requiere nlp y rúbrica)."""
-    return HURuleSet(_load_nlp(), _load_rubrica())
+    """Carga y cachea el conjunto de reglas de la rúbrica activa (requiere nlp)."""
+    return _ruleset_de(_config["archivo"])
 
 
 # ─── Tipos de resultado y validaciones cruzadas HU <-> CA ─────────────────────
@@ -1568,6 +1621,11 @@ def evaluar_con(
         )
         scores[dim] = round(score, 2)
         hallazgos.extend(h)
+
+    # Reglas apagadas por el administrador: no puntúan (topes y descuento en cero) ni se muestran
+    apagadas = set(rubrica.get("reglas_desactivadas", []))
+    if apagadas:
+        hallazgos = [h for h in hallazgos if h["id_regla"] not in apagadas]
 
     niveles_invest: dict[str, dict[str, float]] = {}
     if _usa_topes(rubrica):

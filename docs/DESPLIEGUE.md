@@ -79,7 +79,57 @@ La imagen queda en `ghcr.io/camilo-pnz/test-uts-check:latest`.
 1. Suba los cambios a `main`; GitHub Actions publica la nueva imagen.
 2. En Azure: **Información general → Reiniciar**. App Service descarga la imagen `latest`.
 
-## 5. Al terminar
+## 5. Respaldo y recuperación de la base de datos
+
+La base vive en Neon, aparte del contenedor: reiniciar o volver a desplegar la app **no** borra
+datos. Aun así conviene sacar copias, sobre todo antes de cambiar el esquema o al cerrar el
+periodo académico.
+
+**Requisitos:** el cliente de PostgreSQL (`pg_dump` y `pg_restore`) en la versión del servidor o
+una más nueva. En Windows viene con el instalador de PostgreSQL; si no está en el `PATH`, defina
+`PG_BIN` con su carpeta, por ejemplo `C:\Program Files\PostgreSQL\18\bin`.
+
+### Sacar una copia
+
+Desde `backend/`, con `DATABASE_URL` apuntando a la base (la de Neon o la local):
+
+```powershell
+python scripts/respaldo_bd.py respaldar
+```
+
+Crea `hucheck_AAAAMMDD_HHMM.dump`, una copia completa y comprimida (formato personalizado de
+`pg_dump`). Guárdela fuera del repositorio: contiene datos de los usuarios.
+
+### Restaurar
+
+1. Cree una base **vacía** (en Neon: *Databases → New database*; en local: `CREATE DATABASE`).
+2. Restaure la copia en ella:
+
+   ```powershell
+   python scripts/respaldo_bd.py restaurar hucheck_AAAAMMDD_HHMM.dump "postgresql://usuario:clave@servidor/base_nueva?sslmode=require"
+   ```
+
+   El script se niega a restaurar sobre una base con tablas, para no mezclar datos.
+3. Compruebe que la copia quedó completa (cuenta las filas de cada tabla en las dos bases):
+
+   ```powershell
+   python scripts/respaldo_bd.py comparar "<url de origen>" "<url de la base nueva>"
+   ```
+
+4. En Azure, cambie `DATABASE_URL` a la base nueva y reinicie la app.
+
+### Recuperación sin copia propia
+
+Neon guarda un historial de cambios que permite volver la rama a un momento anterior
+(*Branches → Restore*). La ventana de tiempo depende del plan; para el plan gratuito es corta, así
+que no reemplaza las copias periódicas.
+
+### Ensayo realizado (Sprint 10)
+
+El procedimiento se ensayó contra la base PostgreSQL local: respaldo (60 KB, 1,6 s), restauración
+en una base nueva (1,8 s) y comparación de las 14 tablas, con el mismo número de filas en todas.
+
+## 6. Al terminar
 
 Para no gastar crédito, elimine el **grupo de recursos** `hu-check-uts` en el portal de Azure. La
 base de datos de Neon se conserva aparte.

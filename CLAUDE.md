@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Qué es
 
-HU-CHECK UTS: herramienta académica (Trabajo de Grado UTS 2026-2) que evalúa la calidad de historias de usuario (HU) en proyectos de software. Backend FastAPI + motor NLP (spaCy español) y frontend React/Vite. Todo el código, comentarios, mensajes de API y documentación están en **español**; mantén ese idioma. Va por sprints (Hoja de Ruta en `HU-CHECK_UTS_Hoja_de_Ruta.md`); el sprint activo es el 7 (versión 0.7.0).
+HU-CHECK UTS: herramienta académica (Trabajo de Grado UTS 2026-2) que evalúa la calidad de historias de usuario (HU) en proyectos de software. Backend FastAPI + motor NLP (spaCy español) y frontend React/Vite. Todo el código, comentarios, mensajes de API y documentación están en **español**; mantén ese idioma. Va por sprints (Hoja de Ruta en `HU-CHECK_UTS_Hoja_de_Ruta.md`); el sprint activo es el 10 (versión 0.10.0).
 
 ## Comandos
 
@@ -50,6 +50,8 @@ CI (`.github/workflows/ci.yml`): backend = descarga de modelos (spaCy y Sentence
 - Reclamo y revisión: `POST /security/blocks/{id}/appeal` (botón «Creo que es un error» del pop-up; solo el dueño del bloqueo, o la misma IP en 60 min si fue anónimo), `GET /security/blocks` y `PUT /security/blocks/{id}/resolve` para docentes (`SecurityBlocksPanel.tsx` en el panel docente). Un bloqueo marcado `FALSO_POSITIVO` deja de contar para la pausa.
 - Llamadas al LLM: todo texto del usuario va envuelto con `dato()` de `llm/prompt_safety.py` y las respuestas se validan con `texto_seguro`/`lista_segura`/`puntaje_seguro` (la IA no puede superar al motor de reglas en más de `MAX_VENTAJA_IA` puntos). Mantén ese patrón al añadir un prompt nuevo.
 - Mejoras identificadas y no implementadas: `PENDIENTES_SEGURIDAD.txt`.
+
+**Sprint 10**: equipos (`endpoints/teams.py`; `permisos.es_miembro` da *ver* y *trabajar*, nunca *administrar*), decisión humana sobre pares parecidos (`similarity_decisions`, PUT/DELETE en `semantic.py`) y administración de la rúbrica solo para ADMIN (`endpoints/rubrica_admin.py`, `services/rubrica_config.py`): versión activa entre `RUBRICAS_SELECCIONABLES` y reglas apagadas (topes y descuento en cero, hallazgo retirado, versión con sufijo `+Nd`); nunca se editan topes ni pesos. La cuenta ADMIN se crea con `scripts/crear_admin.py`. Scripts operativos: `scripts/respaldo_bd.py` y `scripts/prueba_carga.py`.
 
 **IA generativa (`backend/app/llm/`)** es opcional y desacoplada: `client.py` elige proveedor según `LLM_PROVIDER` (`auto`/`ollama`/`gemini`/`heuristic`) y siempre cae en `heuristics.py`, un fallback offline. Nada del flujo principal debe depender de un LLM externo.
 

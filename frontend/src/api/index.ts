@@ -13,6 +13,10 @@ import type {
   SemanticSimilarityResult,
   CheckDuplicatesResponse,
   ProjectSimilarityMatrix,
+  DecisionSimilitud,
+  SimilarityDecision,
+  Team,
+  RubricAdminState,
   ExpertReview,
   ExpertReviewCreatePayload,
   ProjectAnalytics,
@@ -192,6 +196,45 @@ export const requirementsApi = {
   },
 }
 
+// ─── Equipos (Sprint 10) ─────────────────────────────────────────────────────
+export const teamsApi = {
+  list: async (projectId: number): Promise<Team[]> => {
+    const res = await api.get<Team[]>(`/projects/${projectId}/teams`)
+    return res.data
+  },
+  create: async (projectId: number, name: string): Promise<Team> => {
+    const res = await api.post<Team>(`/projects/${projectId}/teams`, { name })
+    return res.data
+  },
+  delete: async (teamId: number): Promise<void> => {
+    await api.delete(`/teams/${teamId}`)
+  },
+  addMember: async (teamId: number, email: string): Promise<Team> => {
+    const res = await api.post<Team>(`/teams/${teamId}/members`, { email })
+    return res.data
+  },
+  removeMember: async (teamId: number, userId: number): Promise<Team> => {
+    const res = await api.delete<Team>(`/teams/${teamId}/members/${userId}`)
+    return res.data
+  },
+}
+
+// ─── Administración de la rúbrica (Sprint 10, solo ADMIN) ────────────────────
+export const rubricaAdminApi = {
+  get: async (): Promise<RubricAdminState> => {
+    const res = await api.get<RubricAdminState>('/admin/rubrica')
+    return res.data
+  },
+  setVersion: async (archivo: string): Promise<RubricAdminState> => {
+    const res = await api.put<RubricAdminState>('/admin/rubrica/version', { archivo })
+    return res.data
+  },
+  setRule: async (reglaId: string, activa: boolean): Promise<RubricAdminState> => {
+    const res = await api.put<RubricAdminState>(`/admin/rubrica/reglas/${reglaId}`, { activa })
+    return res.data
+  },
+}
+
 // ─── Stories API ─────────────────────────────────────────────────────────────
 export const storiesApi = {
   list: async (projectId: number): Promise<Story[]> => {
@@ -269,6 +312,22 @@ export const storiesApi = {
 
 // ─── Semantic API (Sprint 5) ────────────────────────────────────────────────
 export const semanticApi = {
+  /** Decisión humana sobre un par de historias parecidas (Sprint 10) */
+  decidePair: async (
+    projectId: number,
+    params: { story_a_id: number; story_b_id: number; decision: DecisionSimilitud; score?: number }
+  ): Promise<SimilarityDecision> => {
+    const res = await api.put<SimilarityDecision>(
+      `/semantic/projects/${projectId}/decisions`,
+      params
+    )
+    return res.data
+  },
+
+  undoDecision: async (projectId: number, decisionId: number): Promise<void> => {
+    await api.delete(`/semantic/projects/${projectId}/decisions/${decisionId}`)
+  },
+
   compareTwo: async (textoA: string, textoB: string): Promise<SemanticSimilarityResult> => {
     const res = await api.post<SemanticSimilarityResult>('/semantic/similarity', {
       texto_a: textoA,

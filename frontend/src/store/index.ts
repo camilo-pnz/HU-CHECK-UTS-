@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { User } from '../types'
 
-export type AppTab = 'playground' | 'projects' | 'guide' | 'teacher'
+export type AppTab = 'playground' | 'projects' | 'guide' | 'teacher' | 'rubrica'
 
 /** Tema visual: crema (claro) u oscuro cálido. El alto contraste va aparte. */
 export type AppTheme = 'claro' | 'oscuro'

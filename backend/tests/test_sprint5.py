@@ -171,8 +171,8 @@ def test_api_health_v0_5_0():
     resp = client.get("/api/health")
     assert resp.status_code == 200
     data = resp.json()
-    assert data["version"] in ("0.5.0", "0.6.0", "0.7.0", "0.8.0")
-    assert data["sprint"] in (5, 6, 7, 8)
+    assert tuple(map(int, data["version"].split("."))) >= (0, 5, 0)
+    assert data["sprint"] >= 5
 
 
 def test_api_semantic_similarity_endpoint():

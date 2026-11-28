@@ -4,9 +4,12 @@ Esquemas Pydantic para el módulo de Similitud Semántica y Detección de Duplic
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel, Field
+
+from app.models.similarity_decision import DecisionSimilitud
 
 
 class SemanticSimilarityRequest(BaseModel):
@@ -94,6 +97,7 @@ class CheckDuplicatesResponse(BaseModel):
 
 class ProjectSimilarityMatrixResponse(BaseModel):
     project_id: int
+    pares_pendientes: int = Field(0, description="Pares parecidos sin decisión humana")
     total_stories: int
     duplicate_pairs_count: int
     indice_redundancia: float
@@ -102,3 +106,22 @@ class ProjectSimilarityMatrixResponse(BaseModel):
     matrix: list[list[float]]
     duplicate_pairs: list[dict[str, Any]]
     modelo_usado: str
+
+
+class SimilarityDecisionIn(BaseModel):
+    """Decisión humana sobre una alerta de similitud (Sprint 10)."""
+
+    story_a_id: int
+    story_b_id: int
+    decision: DecisionSimilitud
+    score: float | None = Field(None, ge=0.0, le=1.0)
+
+
+class SimilarityDecisionOut(BaseModel):
+    id: int
+    story_a_id: int
+    story_b_id: int
+    decision: str
+    score: float | None
+    decidido_por: str | None
+    decidido_en: datetime

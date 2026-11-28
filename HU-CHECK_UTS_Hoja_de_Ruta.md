@@ -49,8 +49,9 @@ Herramienta inteligente para la evaluación de calidad de historias de usuario e
 | **7** | 2 semanas | IA generativa opcional, seguridad, accesibilidad, rendimiento, operación | Ollama/API opcional; checklist OWASP; pruebas de teclado/foco/contraste |
 | **8** | 1 semana | Alineación Scrum (revisión con el Scrum Master): alcance declarado, pestañas «Constructor» y «Producto Backlog», requerimientos del docente desglosados en historias de usuario (ver `docs/CORRECCIONES_SCRUM_MASTER.md`) | FastAPI + Alembic; React; pytest |
 | **9** | 1 semana | Validación, correcciones, manuales, demostración, entrega final | pytest/Vitest/Playwright de regresión; documentación final |
+| **10** | 1 semana | Cierre del alcance del F-DC-124: equipos por proyecto, registro de la decisión humana sobre historias parecidas, administración de la rúbrica (versión activa y reglas apagadas, con bitácora), respaldo y restauración de la base, prueba de carga | FastAPI + Alembic; React; pytest; Vitest; pg_dump/pg_restore |
 
-**Total: 16 semanas (~4 meses)**, coherente con el periodo académico 2026-2.
+**Total: 17 semanas (~4 meses)**, coherente con el periodo académico 2026-2.
 
 ---
 

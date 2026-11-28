@@ -1,6 +1,6 @@
 # Resultados de pruebas funcionales de API
 
-Ejecutado: 27/11/2026, 4:05:25 p. m. · Base: `http://localhost:8010/api/v1`
+Ejecutado: 28/11/2026, 12:22:26 a. m. · Base: `http://localhost:8010/api/v1`
 
 **26 de 26 casos pasan.**
 
@@ -22,7 +22,7 @@ Ejecutado: 27/11/2026, 4:05:25 p. m. · Base: `http://localhost:8010/api/v1`
 | CP-API-14 | Otro estudiante abre un proyecto ajeno | 404 (no revela el id) | 404 | ✅ Pasa |
 | CP-API-15 | Estudiante intenta fijar el estado de una HU | 422 (campo no permitido) | 422 | ✅ Pasa |
 | CP-API-16 | Estudiante registra valoración docente | 403 | 403 | ✅ Pasa |
-| CP-API-17 | Matriz de similitud del proyecto | 200 y al menos un par duplicado | 200 · 1064 bytes | ✅ Pasa |
+| CP-API-17 | Matriz de similitud del proyecto | 200 y al menos un par duplicado | 200 · 1266 bytes | ✅ Pasa |
 | CP-API-18 | Exportar CSV del proyecto (docente) | 200 text/csv | 200 · text/csv; charset=utf-8 | ✅ Pasa |
 | CP-API-19 | Exportar Excel del proyecto (docente) | 200 xlsx | 200 · application/vnd.openxmlformats-officedocument.spreadsheetml.sheet | ✅ Pasa |
 | CP-API-20 | Cabeceras de seguridad OWASP | X-Content-Type-Options y X-Frame-Options presentes | x-content-type-options, x-frame-options, content-security-policy, referrer-policy | ✅ Pasa |
@@ -31,4 +31,4 @@ Ejecutado: 27/11/2026, 4:05:25 p. m. · Base: `http://localhost:8010/api/v1`
 | CP-API-24 | Estudiante intenta registrar un requerimiento | 403 | 403 | ✅ Pasa |
 | CP-API-25 | Otro estudiante consulta requerimientos ajenos | 404 | 404 | ✅ Pasa |
 | CP-API-26 | HU enlazada a un requerimiento de otro proyecto | 422 | 422 | ✅ Pasa |
-| CP-API-22 | Estado del servicio /api/health | 200 status ok | 200 · v0.8.0 · sprint 8 · paraphrase-multilingual-MiniLM-L12-v2 | ✅ Pasa |
+| CP-API-22 | Estado del servicio /api/health | 200 status ok | 200 · v0.10.0 · sprint 10 · paraphrase-multilingual-MiniLM-L12-v2 | ✅ Pasa |

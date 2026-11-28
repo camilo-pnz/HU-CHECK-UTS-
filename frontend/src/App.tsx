@@ -4,6 +4,7 @@ import { PlaygroundView } from './components/PlaygroundView'
 import { ProjectsView } from './components/ProjectsView'
 import { TeacherDashboard } from './components/TeacherDashboard'
 import { GuideView } from './components/GuideView'
+import { RubricAdminView } from './components/RubricAdminView'
 import { AuthModal } from './components/AuthModal'
 import { AIAssistantModal } from './components/AIAssistantModal'
 import { AccessibilityShortcutsModal } from './components/AccessibilityShortcutsModal'
@@ -31,13 +32,14 @@ export default function App() {
   const [storyDraft, setStoryDraft] = useState<{ text: string; criteria?: string[] } | null>(null)
 
   const isTeacherOrAdmin = user?.role === 'DOCENTE' || user?.role === 'ADMIN'
+  const isAdmin = user?.role === 'ADMIN'
 
   // Si el usuario cambia de rol o intenta acceder directamente a docente sin permisos, redirigir a playground
   useEffect(() => {
-    if (activeTab === 'teacher' && !isTeacherOrAdmin) {
+    if ((activeTab === 'teacher' && !isTeacherOrAdmin) || (activeTab === 'rubrica' && !isAdmin)) {
       setActiveTab('playground')
     }
-  }, [activeTab, isTeacherOrAdmin, setActiveTab])
+  }, [activeTab, isTeacherOrAdmin, isAdmin, setActiveTab])
 
   // Tema (oscuro institucional o claro) y alto contraste se aplican en <html> para que
   // también los hereden los portales y la barra de desplazamiento.
@@ -138,6 +140,7 @@ export default function App() {
         )}
         {activeTab === 'projects' && <ProjectsView initialStoryDraft={storyDraft} />}
         {activeTab === 'teacher' && isTeacherOrAdmin && <TeacherDashboard />}
+        {activeTab === 'rubrica' && isAdmin && <RubricAdminView />}
         {esVistaAnterior && (
           <div className="legacy-dark dark flex-1 bg-papel pb-16">
             {activeTab === 'guide' && <GuideView />}
@@ -148,7 +151,7 @@ export default function App() {
       <footer className="border-t-tema border-linea bg-pie text-sobre-bosque-suave">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-9 gap-y-2 px-4 py-7 pl-20 text-[0.9375rem] sm:px-6 sm:pl-24 lg:px-8 lg:pl-24">
           <b className="font-heading text-[1.0625rem] font-extrabold text-tinta">HU-CHECK UTS</b>
-          <span>Versión 0.8.0 · Sprint 8</span>
+          <span>Versión 0.10.0 · Sprint 10</span>
           <span>Trabajo de Grado · Unidades Tecnológicas de Santander</span>
         </div>
       </footer>

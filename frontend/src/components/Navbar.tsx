@@ -41,6 +41,7 @@ export const Navbar: React.FC = () => {
       ? [{ id: 'teacher' as AppTab, label: 'Panel docente', corto: 'Docente' }]
       : []),
     { id: 'guide', label: 'Guía INVEST', corto: 'Guía' },
+    ...(user?.role === 'ADMIN' ? [{ id: 'rubrica' as AppTab, label: 'Rúbrica', corto: 'Rúbrica' }] : []),
   ]
 
   const handleLogout = () => {
