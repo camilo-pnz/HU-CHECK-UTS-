@@ -161,7 +161,7 @@ export default function App() {
         {activeTab === 'playground' && (
           <PlaygroundView onSaveToProject={handleSaveToProject} />
         )}
-        {activeTab === 'projects' && <ProjectsView initialStoryDraft={storyDraft} />}
+        {activeTab === 'projects' && <ProjectsView initialStoryDraft={storyDraft} onDraftUsed={() => setStoryDraft(null)} />}
         {activeTab === 'teacher' && isTeacherOrAdmin && <TeacherDashboard />}
         {activeTab === 'rubrica' && isAdmin && <RubricAdminView />}
         {esVistaAnterior && (
@@ -174,7 +174,7 @@ export default function App() {
       <footer className="border-t-tema border-linea bg-pie text-sobre-bosque-suave">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-9 gap-y-2 px-4 py-7 pl-20 text-[0.9375rem] sm:px-6 sm:pl-24 lg:px-8 lg:pl-24">
           <b className="font-heading text-[1.0625rem] font-extrabold text-tinta">HU-CHECK UTS</b>
-          <span>Versión 0.10.0 · Sprint 10</span>
+          <span>Versión 0.11.0 · Sprint 11</span>
           <span>Trabajo de Grado · Unidades Tecnológicas de Santander</span>
         </div>
       </footer>

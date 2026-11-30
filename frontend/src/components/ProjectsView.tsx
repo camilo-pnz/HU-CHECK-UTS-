@@ -51,9 +51,11 @@ const SELECT_REQ =
 
 interface Props {
   initialStoryDraft?: { text: string; criteria?: string[] } | null
+  /** Se llama al crear la historia del borrador, para que no vuelva a precargarse. */
+  onDraftUsed?: () => void
 }
 
-export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
+export const ProjectsView: React.FC<Props> = ({ initialStoryDraft, onDraftUsed }) => {
   const { user, isAuthenticated, openAuthModal, addToast } = useAppStore()
   const queryClient = useQueryClient()
 
@@ -87,7 +89,7 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
   const [storyTitle, setStoryTitle] = useState('')
   const [storyText, setStoryText] = useState(initialStoryDraft?.text || '')
   const [storyCriteria, setStoryCriteria] = useState<string[]>(
-    initialStoryDraft?.criteria || ['Dado que..., cuando..., entonces...']
+    initialStoryDraft?.criteria?.length ? initialStoryDraft.criteria : ['']
   )
 
   // Form states - Editar Historia
@@ -251,8 +253,9 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft }) => {
       setIsNewStoryModalOpen(false)
       setStoryTitle('')
       setStoryText('')
-      setStoryCriteria([])
+      setStoryCriteria([''])
       setStoryRequirementId(null)
+      onDraftUsed?.()
       queryClient.invalidateQueries({ queryKey: ['requirements', selectedProjectId] })
       addToast('success', `Historia creada y evaluada automáticamente`)
     },

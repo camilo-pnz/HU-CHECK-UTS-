@@ -127,7 +127,9 @@ ${recomendaciones.map((r) => `- ${r}`).join('\n')}
             {criteria && criteria.length > 0 ? (
               <div className="pt-2 border-t border-uts-arena/60 space-y-1.5">
                 <span className="text-xs text-uts-verde-escudo block font-mono font-bold">
-                  ✓ {criteria.length} criterio(s) de aceptación BDD analizado(s):
+                  ✓ {criteria.length === 1
+                    ? '1 criterio de aceptación analizado:'
+                    : `${criteria.length} criterios de aceptación analizados:`}
                 </span>
                 <ul className="space-y-1 pl-1">
                   {criteria.map((c, idx) => (

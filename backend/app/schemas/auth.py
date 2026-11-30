@@ -13,7 +13,7 @@ MAX_BYTES_CLAVE = 72
 
 class UserCreate(BaseModel):
     email: EmailStr
-    password: str = Field(..., min_length=6, max_length=100)
+    password: str = Field(..., min_length=8, max_length=100)
     full_name: str = Field(..., min_length=2, max_length=255)
     # El registro público crea ESTUDIANTE. DOCENTE exige `codigo_invitacion`; ADMIN no se acepta.
     role: UserRole = UserRole.ESTUDIANTE

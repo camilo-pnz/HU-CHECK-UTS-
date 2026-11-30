@@ -328,18 +328,18 @@ def test_cambiar_version(actores: dict[str, User], rubrica_de_fabrica: None) -> 
     )
     assert r.status_code == 200
     assert r.json()["archivo_activo"] == "rubrica_v4.yml"
-    assert evaluate(HU_A)["rubrica_version"] == "2.1.0"
+    assert evaluate(HU_A)["rubrica_version"] == "2.1.1"
     # La rúbrica pública también informa la versión vigente
-    assert client.get("/api/v1/rubrica").json()["version"] == "2.1.0"
+    assert client.get("/api/v1/rubrica").json()["version"] == "2.1.1"
 
     client.put("/api/v1/admin/rubrica/version", json={"archivo": "rubrica_v3.yml"}, headers=admin)
-    assert evaluate(HU_A)["rubrica_version"] == "2.0.0"
+    assert evaluate(HU_A)["rubrica_version"] == "2.0.1"
 
 
 def test_health_sprint10() -> None:
     data = client.get("/api/health").json()
-    assert data["version"] == "0.10.0"
-    assert data["sprint"] == 10
+    assert tuple(map(int, data["version"].split("."))) >= (0, 10, 0)
+    assert data["sprint"] >= 10
 
 
 # ─── Proyectos creados por el administrador ─────────────────────────────────

@@ -1,5 +1,5 @@
 """
-Pruebas de la rúbrica v3 (2.0.0), recalibrada con el 80 % del dataset v2.
+Pruebas de la rúbrica v3 (2.0.1), recalibrada con el 80 % del dataset v2.
 
 Cubren: la puntuación por topes, las reglas nuevas del catálogo 23-62, las «trampas»
 (casos válidos que parecen error), que las rúbricas anteriores sigan funcionando igual y
@@ -53,7 +53,7 @@ def _evaluar(hu: str, ca: list[str] | None = None) -> dict:
 
 def test_rubrica_activa_es_la_v3() -> None:
     r = get_rubrica()
-    assert r["version"] == "2.0.0"
+    assert r["version"] == "2.0.1"
     assert r["agregacion"] == "topes"
     assert sum(d["peso"] for d in r["dimensiones"].values()) == pytest.approx(1.0)
 

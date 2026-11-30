@@ -437,7 +437,7 @@ await paso('p01', async () => {
   await sesion(null)
   await boton('Ingresar').click()
   await page.getByPlaceholder('correo@uts.edu.co').fill('estudiante@correo.uts.edu.co')
-  await page.getByPlaceholder('Mínimo 6 caracteres').fill('claveincorrecta')
+  await page.getByPlaceholder('Tu contraseña').fill('claveincorrecta')
   await page.locator('form').getByRole('button', { name: 'Iniciar Sesión' }).click()
   await page.waitForTimeout(1500)
   await foto('p01_login_credenciales_invalidas')

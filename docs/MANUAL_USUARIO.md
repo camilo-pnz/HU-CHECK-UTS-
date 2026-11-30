@@ -108,7 +108,7 @@ Al abrir el sistema se muestra el **Constructor de historias**. En la barra supe
 ### 4.2 Iniciar sesión
 
 1. Pulse **Ingresar**.
-2. Escriba su **correo institucional** y su **contraseña** (mínimo 6 caracteres).
+2. Escriba su **correo institucional** y su **contraseña** (mínimo 8 caracteres).
 3. Pulse **Iniciar Sesión**.
 
 ![Ventana de inicio de sesión](capturas/02_login.png)

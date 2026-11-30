@@ -37,6 +37,11 @@ from app.llm.prompt_safety import (
 )
 
 
+def _n(cantidad: int, singular: str, plural: str) -> str:
+    """«1 criterio» / «3 criterios»: concuerda el número con el sustantivo."""
+    return f"{cantidad} {singular if cantidad == 1 else plural}"
+
+
 async def check_ollama_availability() -> tuple[bool, str]:
     """Verifica si Ollama está corriendo localmente."""
     try:
@@ -273,7 +278,8 @@ async def improve_story(
 
     if discarded_gibberish_criteria > 0:
         cambios.append(
-            f"Se descartaron {discarded_gibberish_criteria} criterio(s) de aceptación con caracteres aleatorios sin sentido (Regla CA000)."
+            f"Se descartó {_n(discarded_gibberish_criteria, 'criterio', 'criterios')} de aceptación "
+            "con caracteres aleatorios sin sentido (Regla CA000)."
         )
 
     if valid_user_criteria:
@@ -289,11 +295,13 @@ async def improve_story(
                 sug_criteria.append(ac["texto"])
         if refactored_count > 0:
             cambios.append(
-                f"Se refactorizaron {refactored_count} criterio(s) de aceptación del usuario al formato Gherkin BDD (Dado que / Cuando / Entonces)."
+                f"Se reescribió {_n(refactored_count, 'criterio', 'criterios')} de aceptación del usuario "
+                "al formato Dado que / Cuando / Entonces."
             )
         else:
             cambios.append(
-                f"Se conservaron y validaron los {len(valid_user_criteria)} criterio(s) de aceptación en formato Gherkin BDD."
+                f"Se conservó y validó {_n(len(valid_user_criteria), 'criterio', 'criterios')} "
+                "de aceptación en formato Dado que / Cuando / Entonces."
             )
 
     # Completar con escenarios generados hasta tener al menos 3 criterios BDD
@@ -480,7 +488,7 @@ async def evaluate_story_with_ai(
         )
     else:
         criterios_resumen_prompt = (
-            f"Se recibieron {len(clean_criteria)} criterio(s) de aceptación: "
+            f"Se recibieron {_n(len(clean_criteria), 'criterio', 'criterios')} de aceptación: "
             f"{completos_cnt} en Gherkin COMPLETO, {incompletos_cnt} INCOMPLETO y {no_gherkin_cnt} NO_GHERKIN"
             + (
                 f" ({gibberish_crit_cnt} con caracteres aleatorios sin sentido)."
@@ -623,7 +631,8 @@ async def evaluate_story_with_ai(
     else:
         resumen_criterios_txt = (
             f"Respecto a los Criterios de Aceptación ({dims_pnl.get('criterios_ac', 0)}/100): "
-            f"se analizaron {len(clean_criteria)} criterio(s) ({completos_cnt} Gherkin completo, "
+            f"se analizaron {_n(len(clean_criteria), 'criterio', 'criterios')} "
+            f"({completos_cnt} Gherkin completo, "
             f"{incompletos_cnt} incompleto, {no_gherkin_cnt} sin formato Gherkin"
             + (
                 f", {gibberish_crit_cnt} con texto aleatorio sin sentido"
@@ -640,7 +649,7 @@ async def evaluate_story_with_ai(
         "scores_dimensiones": dims_pnl,
         "analisis_cualitativo": (
             f"Evaluación asistida determinística UTS: Puntuación global de {score_pnl}/100 ({banda_pnl}). "
-            f"Se identificaron {len(hallazgos_all)} hallazgo(s) en la rúbrica INVEST. "
+            f"Se identificaron {_n(len(hallazgos_all), 'hallazgo', 'hallazgos')} en la rúbrica INVEST. "
             f"{resumen_criterios_txt}"
         ),
         "fortalezas": fortalezas or ["Estructura base legible para refinamiento"],

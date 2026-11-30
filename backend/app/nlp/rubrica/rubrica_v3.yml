@@ -1,6 +1,6 @@
 # ============================================================
 # Rúbrica de evaluación de Historias de Usuario — HU-CHECK UTS
-# Versión: 2.0.0 | Recalibrada con el 80 % del Dataset v2 (HU 301-600)
+# Versión: 2.0.1 | Recalibrada con el 80 % del Dataset v2 (HU 301-600); 2.0.1 añade CA018 y CA019
 #
 # Agregación por TOPES (igual que el Gold Standard): cada regla pone un tope
 # de 0 a 2 a uno o más criterios INVEST de su dimensión; el nivel del criterio
@@ -12,7 +12,7 @@
 # seleccionan con la variable de entorno HU_RUBRICA_FILE.
 # ============================================================
 
-version: 2.0.0
+version: 2.0.1
 catalogo_version: 1.2.0
 agregacion: topes
 detectores_literales_v1: false
@@ -679,6 +679,24 @@ dimensiones:
         T: 0
       descuento: 1.0
       sugerencia: Reemplaza cada corchete por el contexto, la acción y el resultado reales.
+    - id: CA018
+      nombre: Criterios que no corresponden a la historia
+      descripcion: Ningún criterio de aceptación comparte el tema de la acción o el beneficio de la HU; comprueban
+        otra funcionalidad.
+      severidad: CRÍTICO
+      topes:
+        G: 0
+        T: 0
+      descuento: 1.0
+      sugerencia: Escribe al menos un escenario que compruebe la acción que pide la historia, con sus datos.
+    - id: CA019
+      nombre: Criterio ajeno a la historia
+      descripcion: Algún criterio de aceptación trata de otra funcionalidad distinta a la que pide la HU.
+      severidad: MAYOR
+      topes:
+        T: 1
+      descuento: 0.25
+      sugerencia: Mueve ese criterio a la historia que le corresponde o reescríbelo para esta funcionalidad.
     criterios:
     - G
     - T

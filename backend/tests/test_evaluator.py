@@ -226,4 +226,4 @@ class TestScoreGlobal:
 
     def test_rubrica_version_presente(self, hu_completa):
         resultado = evaluate(hu_completa)
-        assert resultado["rubrica_version"] in ("1.1.0", "1.2.0", "1.3.0", "2.0.0")
+        assert resultado["rubrica_version"] in ("1.1.0", "1.2.0", "1.3.0", "2.0.0", "2.0.1")

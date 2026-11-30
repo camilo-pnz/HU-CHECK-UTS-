@@ -60,7 +60,7 @@ class TestNuevasReglas:
 class TestCatalogoVersionado:
     def test_versiones_presentes(self):
         r = evaluate(HU_OK)
-        assert r["rubrica_version"] in ("1.1.0", "1.2.0", "1.3.0", "2.0.0")
+        assert r["rubrica_version"] in ("1.1.0", "1.2.0", "1.3.0", "2.0.0", "2.0.1")
         assert r["catalogo_version"] in ("1.0.0", "1.1.0", "1.2.0")
 
     def test_C001_incluye_sugerencia_por_termino(self):

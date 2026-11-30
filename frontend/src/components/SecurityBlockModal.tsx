@@ -87,7 +87,11 @@ export const SecurityBlockModal: React.FC = () => {
         <p id="bloqueo-mensaje" className="text-sm text-[#CBD5E1] leading-relaxed">
           {bloqueo.mensaje}{' '}
           {enPausa
-            ? minutos && `Podrás intentarlo de nuevo en unos ${minutos} minuto(s).`
+            ? minutos
+              ? minutos === 1
+                ? 'Podrás intentarlo de nuevo en 1 minuto.'
+                : `Podrás intentarlo de nuevo en unos ${minutos} minutos.`
+              : null
             : 'La operación fue cancelada y no se guardó ni evaluó nada.'}
         </p>
 

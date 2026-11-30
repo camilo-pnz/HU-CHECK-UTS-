@@ -225,12 +225,14 @@ export const AuthModal: React.FC = () => {
               <input
                 type="password"
                 required
-                placeholder="Mínimo 6 caracteres"
+                placeholder={isLogin ? 'Tu contraseña' : 'Mínimo 8 caracteres'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete={isLogin ? 'current-password' : 'new-password'}
                 className="input pl-10 bg-papel border-linea text-tinta focus:border-enlace"
-                minLength={6}
+                // El mínimo es el mismo del servidor (schemas/auth.py); al ingresar no se
+                // limita para no bloquear cuentas creadas antes de subirlo.
+                minLength={isLogin ? undefined : 8}
               />
             </div>
           </div>

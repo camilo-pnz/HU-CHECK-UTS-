@@ -39,7 +39,7 @@ export const GuideView: React.FC = () => {
       weight: '24%',
       desc: 'Evalúa la existencia y formato de escenarios comprobables usando la sintaxis BDD Dado [contexto], Cuando [evento], Entonces [resultado], con datos concretos y resultados observables. Criterios INVEST: G (Gherkin) y T.',
       icon: <ListChecks className="w-5 h-5 text-uts-verde-escudo" />,
-      rules: ['CA001: Sin criterios de aceptación (CRÍTICO)', 'CA002: Criterio sin formato BDD (CRÍTICO)', 'CA003: Falta cláusula Entonces (MAYOR)', 'CA004: Resultado ambiguo o no observable (MAYOR)', 'CA005: Falta precondición Dado que (MENOR)', 'CA006: Mezcla de idiomas (MAYOR)', 'CA007: Varios Cuando (MAYOR)', 'CA009: Sin datos concretos (MAYOR)', 'CA011: Lista comprobable sin Gherkin (MAYOR)', 'CA014: La HU pide algo no comprobable (CRÍTICO)'],
+      rules: ['CA001: Sin criterios de aceptación (CRÍTICO)', 'CA002: Criterio sin formato BDD (CRÍTICO)', 'CA003: Falta cláusula Entonces (MAYOR)', 'CA004: Resultado ambiguo o no observable (MAYOR)', 'CA005: Falta precondición Dado que (MENOR)', 'CA006: Mezcla de idiomas (MAYOR)', 'CA007: Varios Cuando (MAYOR)', 'CA009: Sin datos concretos (MAYOR)', 'CA011: Lista comprobable sin Gherkin (MAYOR)', 'CA014: La HU pide algo no comprobable (CRÍTICO)', 'CA018: Ningún criterio corresponde a la historia (CRÍTICO)', 'CA019: Un criterio trata de otra funcionalidad (MAYOR)'],
     },
     {
       name: 'Atomicidad',
@@ -161,7 +161,7 @@ export const GuideView: React.FC = () => {
           <span>Las 5 Dimensiones Evaluadas y sus Ponderaciones</span>
         </h3>
         <p className="text-xs text-uts-gris leading-relaxed">
-          Rúbrica v2.0.0, recalibrada con el Gold Standard v2. Cada regla pone un tope (de 0 a 2) a uno o
+          Rúbrica v2.0.1, recalibrada con el Gold Standard v2. Cada regla pone un tope (de 0 a 2) a uno o
           más criterios INVEST de su dimensión; el nivel del criterio es el tope más bajo y la dimensión
           es el promedio de sus criterios en escala 0-100. Por eso dos hallazgos sobre el mismo criterio
           no se suman: cuenta el más severo.

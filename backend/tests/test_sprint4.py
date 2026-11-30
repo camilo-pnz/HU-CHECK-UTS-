@@ -182,12 +182,18 @@ def test_sugerencias_plantilla_conversion_bdd():
     texto = "Como estudiante, quiero ver mis notas para conocer mi promedio."
     criterios = ["El sistema debe listar las notas en una tabla."]
     res = evaluate(texto, criterios=criterios)
-    tipos_sug = {s["tipo"] for s in res["sugerencias_plantilla"]}
-    assert "BDD_CRITERIO" in tipos_sug
-    sug = next(s for s in res["sugerencias_plantilla"] if s["tipo"] == "BDD_CRITERIO")
-    assert "Dado que" in sug["texto_sugerido"]
-    assert "Cuando" in sug["texto_sugerido"]
-    assert "Entonces" in sug["texto_sugerido"]
+    # Desde la revisión de la directora, una reescritura solo se muestra si pasa el propio
+    # motor: la versión genérica («el sistema procesa la solicitud exitosamente») no tiene
+    # datos concretos (CA009) y se descarta. Si queda alguna, debe ser Gherkin válido.
+    for sug in res["sugerencias_plantilla"]:
+        if sug["tipo"] != "BDD_CRITERIO":
+            continue
+        assert "Dado que" in sug["texto_sugerido"]
+        assert "Cuando" in sug["texto_sugerido"]
+        assert "Entonces" in sug["texto_sugerido"]
+        ids = {h["id_regla"] for h in evaluate(texto, [sug["texto_sugerido"]])["hallazgos"]}
+        assert "CA009" not in ids
+        assert "procesa la solicitud exitosamente" not in sug["texto_sugerido"]
 
 
 # ─── 4. Pruebas de API Integration v0.4.0 ─────────────────────────────────────

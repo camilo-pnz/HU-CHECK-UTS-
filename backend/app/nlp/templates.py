@@ -1,7 +1,7 @@
 """
 nlp/templates.py — Motor de generación de sugerencias por plantilla para HU-CHECK UTS.
 Genera reescrituras interactivas aplicables con 1 clic:
-  1. CANONICA: Reordenamiento y completitud del formato Concur (Como / Quiero / Para).
+  1. CANONICA: Reordenamiento al formato Como / quiero / para cuando la HU ya tiene sus tres partes.
   2. ATOMICIDAD: Descomposición de historias compuestas (regla A001) en HUs atómicas individuales.
   3. BDD_CRITERIOS: Conversión de prosa informal o criterios incompletos a Given/When/Then.
   4. PRECISION_METRICA: Reemplazo de términos vagos por métricas verificables.
@@ -73,7 +73,11 @@ def generar_sugerencias_plantilla(
     accion_efectiva = accion if accion else "realizar la acción principal en el sistema"
     beneficio_efectivo = beneficio if beneficio else "obtener el valor y resultado esperado"
 
-    if "E004" in reglas_activas or (any(r in reglas_activas for r in ("E001", "E002", "E003"))):
+    # Solo se reordena lo que ya está: inventar un rol o un beneficio de relleno no ayuda.
+    tiene_partes = bool(rol and accion and beneficio)
+    if tiene_partes and (
+        "E004" in reglas_activas or any(r in reglas_activas for r in ("E001", "E002", "E003"))
+    ):
         texto_canonico = (
             f"Como {rol_efectivo}, quiero {accion_efectiva} para que {beneficio_efectivo}."
         )
@@ -81,8 +85,8 @@ def generar_sugerencias_plantilla(
             {
                 "id": "sug_canonico",
                 "tipo": "CANONICA",
-                "titulo": "Plantilla Canónica Concur Estándar",
-                "descripcion": "Estructura la historia siguiendo el orden formal recomendado: [ROL] → [ACCIÓN] → [BENEFICIO].",
+                "titulo": "Ordenar la historia: Como, quiero, para",
+                "descripcion": "Pone primero quién lo pide, luego qué quiere y al final para qué.",
                 "texto_original": texto_historia,
                 "texto_sugerido": texto_canonico,
                 "accion": "REEMPLAZAR_HISTORIA",
@@ -107,7 +111,7 @@ def generar_sugerencias_plantilla(
                 {
                     "id": "sug_atomicidad",
                     "tipo": "ATOMICIDAD",
-                    "titulo": f"Dividir en {len(acciones_divididas)} Historias Atómicas Individuales",
+                    "titulo": f"Dividir en {len(acciones_divididas)} historias",
                     "descripcion": "La historia contiene múltiples acciones principales. Según INVEST (Small e Independent), se recomienda descomponerla en historias separadas.",
                     "texto_original": texto_historia,
                     "texto_sugerido": texto_dividido,
@@ -127,7 +131,7 @@ def generar_sugerencias_plantilla(
             {
                 "id": "sug_bdd_nuevo",
                 "tipo": "BDD_CRITERIO",
-                "titulo": "Agregar Criterio de Aceptación BDD Estándar",
+                "titulo": "Agregar un criterio Dado que / Cuando / Entonces",
                 "descripcion": "Añade un criterio verificable en formato Dado/Cuando/Entonces para guiar las pruebas de software.",
                 "texto_original": "",
                 "texto_sugerido": criterio_demo,
@@ -143,9 +147,9 @@ def generar_sugerencias_plantilla(
                     {
                         "id": f"sug_bdd_criterio_{idx}",
                         "tipo": "BDD_CRITERIO",
-                        "titulo": f"Reescribir Criterio #{idx} en Formato BDD Gherkin",
+                        "titulo": f"Reescribir el criterio {idx} como Dado que / Cuando / Entonces",
                         "descripcion": (
-                            f"Transforma el criterio #{idx} informal o incompleto en cláusulas Dado/Cuando/Entonces completamente comprobables."
+                            f"Completa el criterio {idx} para que diga el contexto, la acción y el resultado."
                         ),
                         "texto_original": c["texto"],
                         "texto_sugerido": c["sugerencia_bdd"],
@@ -161,12 +165,13 @@ def generar_sugerencias_plantilla(
         reemplazos_hechos = []
         for t_info in terminos_vagos:
             termino = t_info["termino"]
-            sugerencia_cat = t_info.get("sugerencia", "conforme a la especificación")
-            # Reemplazar de forma insensible a mayúsculas
+            # Solo se reemplaza cuando el catálogo trae un ejemplo concreto («en menos de
+            # 3 segundos»); un corchete con la instrucción no es una historia aplicable.
+            ejemplo = re.search(r"«([^»]{3,60})»", t_info.get("sugerencia", ""))
             patron = rf"\b{re.escape(termino)}\b"
-            if re.search(patron, texto_preciso, re.IGNORECASE):
+            if ejemplo and re.search(patron, texto_preciso, re.IGNORECASE):
                 texto_preciso = re.sub(
-                    patron, f"[{sugerencia_cat}]", texto_preciso, count=1, flags=re.IGNORECASE
+                    patron, ejemplo.group(1), texto_preciso, count=1, flags=re.IGNORECASE
                 )
                 reemplazos_hechos.append(termino)
 
@@ -175,7 +180,7 @@ def generar_sugerencias_plantilla(
                 {
                     "id": "sug_terminos_vagos",
                     "tipo": "PRECISION_METRICA",
-                    "titulo": f"Cuantificar Términos Vagos ({', '.join(reemplazos_hechos[:3])})",
+                    "titulo": f"Precisar términos vagos ({', '.join(reemplazos_hechos[:3])})",
                     "descripcion": "Sustituye adjetivos ambiguos o subjetivos por métricas objetivas y verificables.",
                     "texto_original": texto_historia,
                     "texto_sugerido": texto_preciso,

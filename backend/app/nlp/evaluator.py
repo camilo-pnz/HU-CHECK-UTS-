@@ -3,7 +3,7 @@ evaluator.py — Motor principal de evaluación de Historias de Usuario.
 
 Orquesta:
   1. Carga del modelo spaCy (es_core_news_md) — singleton por proceso
-  2. Carga de la rúbrica versionada (rubrica_v3.yml, v2.0.0; las anteriores siguen
+  2. Carga de la rúbrica versionada (rubrica_v3.yml, v2.0.1; las anteriores siguen
      disponibles con HU_RUBRICA_FILE)
   3. Aplicación de reglas (HURuleSet)
   4. Cálculo de puntuación por dimensión y global
@@ -13,8 +13,10 @@ Orquesta:
 
 from __future__ import annotations
 
+import logging
 import os
 import re
+import threading
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
@@ -33,6 +35,8 @@ from app.core.sanitizer import (
 from app.nlp.gherkin import analizar_criterios, extraer_criterios_de_texto
 from app.nlp.rules import HURuleSet
 from app.nlp.templates import generar_sugerencias_plantilla
+
+logger = logging.getLogger(__name__)
 
 # ─── Constantes ──────────────────────────────────────────────────────────────
 
@@ -143,6 +147,11 @@ def _load_ruleset() -> HURuleSet:
 
 
 # ─── Tipos de resultado y validaciones cruzadas HU <-> CA ─────────────────────
+
+
+def _n(cantidad: int, singular: str, plural: str) -> str:
+    """«1 criterio» / «3 criterios»: concuerda el número con el sustantivo."""
+    return f"{cantidad} {singular if cantidad == 1 else plural}"
 
 
 def _hallazgo(
@@ -492,7 +501,10 @@ def _eval_claridad(
             _hallazgo(
                 r,
                 "claridad",
-                f"Se encontraron {len(vagos)} término(s) vago(s): {', '.join(vagos)}.",
+                f"Se encontró {_n(len(vagos), 'término vago', 'términos vagos')}: {', '.join(vagos)}."
+                if len(vagos) == 1
+                else f"Se encontraron {_n(len(vagos), 'término vago', 'términos vagos')}: "
+                f"{', '.join(vagos)}.",
                 descuento,
                 sugerencia,
                 ", ".join(vagos),
@@ -508,7 +520,12 @@ def _eval_claridad(
             _hallazgo(
                 r,
                 "claridad",
-                f"Pronombre(s) ambiguo(s) detectado(s): {', '.join(pronombres)}.",
+                (
+                    "Pronombre ambiguo detectado: "
+                    if len(pronombres) == 1
+                    else "Pronombres ambiguos detectados: "
+                )
+                + f"{', '.join(pronombres)}.",
                 _puntos(r),
                 valor_detectado=", ".join(pronombres),
             )
@@ -1135,6 +1152,110 @@ def _escenarios_repetidos(analisis_criterios: list[dict]) -> bool:
     return False
 
 
+# Palabras que aparecen en casi cualquier historia o escenario y no indican de qué trata.
+_RAICES_GENERICAS = {
+    "usuar",
+    "siste",
+    "dado",
+    "cuand",
+    "enton",
+    "quier",
+    "desea",
+    "neces",
+    "debe",
+    "deber",
+    "puede",
+    "poder",
+    "tiene",
+    "tener",
+    "queda",
+    "quede",
+    "esta",
+    "estan",
+    "este",
+    "esto",
+    "cada",
+    "todo",
+    "todos",
+    "todas",
+    "sesio",
+    "inici",
+    "plata",
+    "aplic",
+    "pantal",
+    "escen",
+    "valid",
+    "corre",
+    "exito",
+    "dato",
+    "datos",
+    "infor",
+    "opcio",
+    "mensa",
+    "selec",
+    "ingre",
+    "regis",
+    "hace",
+    "hacer",
+    "luego",
+    "despu",
+    "ademas",
+    "sobre",
+    "desde",
+    "hasta",
+    "entre",
+    "donde",
+    "tambi",
+    "cual",
+    "cuales",
+    "otro",
+    "otra",
+    "mismo",
+    "misma",
+}
+
+
+def _raices(texto: str) -> set[str]:
+    # Las siglas cortas («MP», «DP») también nombran el tema de la historia.
+    siglas = {s.lower() for s in re.findall(r"\b[A-ZÑ]{2,3}\b", texto)}
+    return ({w[:5] for w in _palabras_contenido(texto.lower())} | siglas) - _RAICES_GENERICAS
+
+
+_VERBO_DESEO = r"(?:quiero|kiero|quisiera|deseo|necesito|me gustar[ií]a|puedo|para)\b"
+
+
+def _rol_hu(texto_hu: str) -> str:
+    """Rol de la HU: lo que va entre «como» y el verbo de deseo (tolera «kiero»)."""
+    m = re.search(rf"\bcomo\s+(.{{1,80}}?)(?:,|\s+{_VERBO_DESEO})", texto_hu, re.IGNORECASE)
+    if m:
+        return m.group(1)
+    m = re.search(r"\bcomo\s+((?:\S+\s+){0,2}\S+)", texto_hu, re.IGNORECASE)
+    return m.group(1) if m else ""
+
+
+def _criterios_ajenos(texto_hu: str, analisis_criterios: list[dict]) -> tuple[int, int]:
+    """
+    Cuántos criterios no comparten ninguna palabra de contenido con la HU, sin contar el
+    rol (p. ej. «descargar en Excel las notas» frente a «la cuenta queda bloqueada»).
+    Se comparan raíces de cinco letras para tolerar flexiones (exporta/exportación) y el
+    título del escenario cuenta, porque suele nombrar lo que se comprueba.
+    Devuelve (ajenos, evaluados); con muy poco texto no evalúa nada.
+    """
+    raices_rol = _raices(_rol_hu(texto_hu))
+    raices_hu = _raices(texto_hu) - raices_rol - {"como", "kiero", "quero"}
+    if len(raices_hu) < 2:
+        return 0, 0
+    evaluados = ajenos = 0
+    for c in analisis_criterios:
+        raices_ca = _raices(c["texto"]) - raices_rol
+        if len(raices_ca) < 2:
+            continue
+        evaluados += 1
+        if not raices_ca & raices_hu:
+            ajenos += 1
+    return ajenos, evaluados
+
+
 _MIN_REPETICIONES_ANOMALAS = 2
 
 
@@ -1150,7 +1271,11 @@ def palabras_repetidas_seguidas(texto: str) -> list[str]:
 
 
 def _hallazgos_v3(
-    analisis: dict, analisis_criterios: list[dict], rubrica: dict, previos: list[dict]
+    analisis: dict,
+    analisis_criterios: list[dict],
+    rubrica: dict,
+    previos: list[dict],
+    texto_hu: str = "",
 ) -> list[dict]:
     """
     Reglas añadidas en la rúbrica v3. Cada una se emite solo si existe en el YAML,
@@ -1394,6 +1519,21 @@ def _hallazgos_v3(
                 "CA012",
                 "Hay escenarios que comprueban lo mismo con otra redacción.",
             )
+        ajenos, evaluados = _criterios_ajenos(texto_hu, analisis_criterios) if texto_hu else (0, 0)
+        if evaluados and ajenos == evaluados:
+            emitir(
+                "criterios_ac",
+                "CA018",
+                "Ningún criterio comprueba lo que pide la historia: hablan de otra funcionalidad.",
+            )
+        elif ajenos:
+            emitir(
+                "criterios_ac",
+                "CA019",
+                f"{ajenos} de {evaluados} criterios no se relacionan con lo que pide la historia."
+                if ajenos > 1
+                else f"1 de {evaluados} criterios no se relaciona con lo que pide la historia.",
+            )
     return nuevos
 
 
@@ -1501,6 +1641,7 @@ def evaluar_con(
     criterios: list[str] | None,
     rubrica: dict,
     ruleset: HURuleSet,
+    validar_sugerencias: bool = True,
 ) -> dict[str, Any]:
     """Evalúa una HU con una rúbrica y un ruleset dados (calibración y comparación)."""
     texto_limpio = sanitize_text(texto)
@@ -1629,7 +1770,9 @@ def evaluar_con(
 
     niveles_invest: dict[str, dict[str, float]] = {}
     if _usa_topes(rubrica):
-        hallazgos.extend(_hallazgos_v3(analisis, analisis_criterios, rubrica, hallazgos))
+        hallazgos.extend(
+            _hallazgos_v3(analisis, analisis_criterios, rubrica, hallazgos, texto_limpio)
+        )
         if any(h["id_regla"] == "CA011" for h in hallazgos):
             # Una lista comprobable y con datos no es «sin formato» a secas (error 62 vs 17).
             hallazgos = [h for h in hallazgos if h["id_regla"] != "CA002"]
@@ -1661,6 +1804,10 @@ def evaluar_con(
         hallazgos=hallazgos,
         analisis_criterios=analisis_criterios,
     )
+    if validar_sugerencias:
+        sugerencias_plantilla = _sugerencias_validas(
+            sugerencias_plantilla, texto, criterios_raw, score_global, scores, rubrica, ruleset
+        )
 
     return {
         "score_global": score_global,
@@ -1678,6 +1825,111 @@ def evaluar_con(
         "rubrica_version": rubrica.get("version", "1.3.0"),
         "catalogo_version": rubrica.get("catalogo_version"),
     }
+
+
+# ─── Validación de las sugerencias con el propio motor ───────────────────────
+
+# Reglas que una sugerencia nunca debe disparar: relleno de plantilla, escenarios sin
+# datos o sin contenido, resultados no observables y criterios ajenos a la historia.
+_REGLAS_VETADAS_SUGERENCIA = {"CA004", "CA009", "CA015", "CA016", "CA017", "CA018", "CA019"}
+
+
+def _conserva_accion(original: str, sugerido: str) -> bool:
+    """La reescritura mantiene lo que pide la HU: casi todas sus palabras de contenido."""
+    raices_orig = _raices(original) - _raices(_rol_hu(original))
+    if not raices_orig:
+        return True
+    return len(raices_orig & _raices(sugerido)) / len(raices_orig) >= 0.6
+
+
+def _sugerencias_validas(
+    sugerencias: list[dict[str, Any]],
+    texto: str,
+    criterios: list[str],
+    score: float,
+    scores: dict[str, float],
+    rubrica: dict,
+    ruleset: HURuleSet,
+) -> list[dict[str, Any]]:
+    """
+    Evalúa cada sugerencia con el motor y descarta la que no mejora la historia, pierde
+    la acción pedida o dispara una regla vetada (p. ej. CA009, escenario sin datos).
+    """
+
+    def evaluar(hu: str, cas: list[str]) -> dict[str, Any] | None:
+        try:
+            return evaluar_con(hu, cas or None, rubrica, ruleset, validar_sugerencias=False)
+        except ValueError:
+            return None
+
+    def limpio(r: dict[str, Any] | None) -> bool:
+        return r is not None and not (
+            {h["id_regla"] for h in r["hallazgos"]} & _REGLAS_VETADAS_SUGERENCIA
+        )
+
+    validas: list[dict[str, Any]] = []
+    for sug in sugerencias:
+        accion = sug.get("accion")
+        propuesto = sug.get("texto_sugerido") or ""
+        if not propuesto.strip() or re.search(r"\[[^\]\n]{2,80}\]", propuesto):
+            continue
+        if accion == "REEMPLAZAR_HISTORIA":
+            r = evaluar(propuesto, criterios)
+            ok = (
+                r is not None
+                and r["score_global"] > score
+                and _conserva_accion(texto, propuesto)
+                and not ({h["id_regla"] for h in r["hallazgos"]} & {"CA015", "CA018", "CA019"})
+            )
+        elif accion == "DIVIDIR_HISTORIA":
+            partes = [p for p in re.split(r"\n\s*\n", propuesto) if p.strip()]
+            cuerpos = [re.sub(r"^HU\s*\d+:\s*", "", p) for p in partes]
+            ok = len(cuerpos) >= 2 and _conserva_accion(texto, " ".join(cuerpos))
+            ok = ok and all(
+                (r := evaluar(c, [])) is not None
+                and not any(h["id_regla"] in {"A001", "A002"} for h in r["hallazgos"])
+                for c in cuerpos
+            )
+        elif accion in ("AGREGAR_CRITERIO", "REEMPLAZAR_CRITERIO"):
+            nuevos = list(criterios)
+            if accion == "AGREGAR_CRITERIO":
+                nuevos.append(propuesto)
+            else:
+                original = sug.get("texto_original") or ""
+                nuevos = [propuesto if c == original else c for c in nuevos]
+                if propuesto not in nuevos:
+                    nuevos.append(propuesto)
+            r_ca = evaluar(texto, [propuesto])
+            r = evaluar(texto, nuevos)
+            ok = (
+                limpio(r_ca)
+                and r is not None
+                and r["scores_dimensiones"]["criterios_ac"] > scores.get("criterios_ac", 0.0)
+            )
+        else:
+            ok = True
+        if ok:
+            validas.append(sug)
+    return validas
+
+
+def _precalentar_motor() -> None:
+    try:
+        evaluate(
+            "Como estudiante quiero consultar mis notas del semestre para conocer mi promedio.",
+            [
+                "Dado que tengo 3 notas registradas\n"
+                "Cuando consulto mis notas\n"
+                "Entonces veo el promedio 4,2"
+            ],
+        )
+    except Exception:  # noqa: BLE001 - el precalentamiento nunca debe tumbar el arranque
+        logger.exception("No se pudo precalentar el motor de evaluación")
+
+
+def precalentar_motor_en_segundo_plano() -> None:
+    """Evalúa una HU de muestra al arrancar para cargar spaCy, la rúbrica y el ruleset."""
+    threading.Thread(target=_precalentar_motor, name="precarga-motor", daemon=True).start()
 
 
 # ─── CLI mínimo ───────────────────────────────────────────────────────────────

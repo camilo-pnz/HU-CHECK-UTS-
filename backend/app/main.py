@@ -23,6 +23,7 @@ from app.core.frontend import montar_frontend
 from app.core.rate_limit import RateLimitMiddleware
 from app.core.security_headers import SecurityHeadersMiddleware
 from app.db.session import engine
+from app.nlp.evaluator import precalentar_motor_en_segundo_plano
 from app.nlp.similarity import modelo_de_similitud_activo, precargar_modelo_en_segundo_plano
 
 
@@ -32,6 +33,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # la API responda desde el inicio y la primera comparación no espere.
     precargar_modelo_en_segundo_plano()
     _aplicar_configuracion_de_rubrica()
+    # spaCy, la rúbrica y el ruleset también se cargan en un hilo: sin esto, la primera
+    # evaluación después de arrancar (o de que Azure despierte la app) pagaba esa carga.
+    precalentar_motor_en_segundo_plano()
     yield
 
 
@@ -54,7 +58,7 @@ app = FastAPI(
         "API para la evaluación inteligente de calidad de historias de usuario "
         "en proyectos académicos de software."
     ),
-    version="0.10.0",
+    version="0.11.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -99,9 +103,9 @@ async def health_check() -> dict:
         "status": "ok",
         # Estado de la base de datos: el frontend lo muestra como un led verde o rojo
         "base_datos": "activa" if bd_activa else "inactiva",
-        "version": "0.10.0",
-        "sprint": 10,
-        "sprint_title": "Cierre del alcance: equipos, decisión sobre similitud y administración de la rúbrica",
+        "version": "0.11.0",
+        "sprint": 11,
+        "sprint_title": "Correcciones de la revisión de la directora",
         # El selector oculto de cuentas de prueba (Ctrl + Alt + -) solo funciona si está activo
         "demo_mode": settings.demo_activo,
         # spacy_es_core_news_md = respaldo menos preciso (falta el modelo de Sentence Transformers)

@@ -192,6 +192,25 @@ export const PlaygroundView: React.FC<Props> = () => {
 
   // Criterios de aceptación
   const [criteriaList, setCriteriaList] = useState<string[]>(QUICK_TEMPLATES[0].criteria)
+  // Criterios que vienen de un ejemplo; se retiran cuando el usuario empieza otra historia
+  const [criteriosEjemplo, setCriteriosEjemplo] = useState<string[] | null>(
+    QUICK_TEMPLATES[0].criteria
+  )
+  const conservaCriteriosEjemplo =
+    criteriosEjemplo !== null &&
+    criteriaList.length === criteriosEjemplo.length &&
+    criteriaList.every((c, i) => c === criteriosEjemplo[i])
+  const retirarCriteriosEjemplo = () => {
+    if (conservaCriteriosEjemplo) {
+      setCriteriaList([])
+      setStoryTitle('')
+    }
+    setCriteriosEjemplo(null)
+  }
+  const cambiarModo = (modo: ConstructionMode) => {
+    if (modo !== constructionMode) retirarCriteriosEjemplo()
+    setConstructionMode(modo)
+  }
 
   // Estados de evaluación
   const [evaluating, setEvaluating] = useState(false)
@@ -273,6 +292,7 @@ export const PlaygroundView: React.FC<Props> = () => {
       })
       setCopilotResult(res)
       setFreeText(res.historia_sugerida)
+      retirarCriteriosEjemplo()
       if (res.rol) setRole(res.rol)
       if (res.accion) setAction(res.accion)
       if (res.beneficio) setBenefit(res.beneficio)
@@ -291,6 +311,7 @@ export const PlaygroundView: React.FC<Props> = () => {
     setConstructionMode('free')
     setFreeText(tmpl.text)
     setCriteriaList([...tmpl.criteria])
+    setCriteriosEjemplo([...tmpl.criteria])
     setNlpResult(null)
     setAiResult(null)
     setCopilotResult(null)
@@ -301,6 +322,7 @@ export const PlaygroundView: React.FC<Props> = () => {
     setConstructionMode('free')
     setFreeText(preset.text)
     setCriteriaList(preset.criteria ? [...preset.criteria] : [])
+    setCriteriosEjemplo(preset.criteria ? [...preset.criteria] : null)
     setNlpResult(null)
     setAiResult(null)
     setCopilotResult(null)
@@ -348,6 +370,7 @@ export const PlaygroundView: React.FC<Props> = () => {
     setBenefit('')
     setCopilotIdea('')
     setCriteriaList([])
+    setCriteriosEjemplo(null)
     setNlpResult(null)
     setAiResult(null)
     setCopilotResult(null)
@@ -598,7 +621,7 @@ export const PlaygroundView: React.FC<Props> = () => {
                         type="button"
                         role="radio"
                         aria-checked={constructionMode === modo.id}
-                        onClick={() => setConstructionMode(modo.id)}
+                        onClick={() => cambiarModo(modo.id)}
                         className="segmento-opcion"
                       >
                         {modo.nombre}
@@ -614,7 +637,11 @@ export const PlaygroundView: React.FC<Props> = () => {
                       aria-labelledby="titulo-historia"
                       rows={4}
                       value={freeText}
-                      onChange={(e) => setFreeText(e.target.value)}
+                      onChange={(e) => {
+                        // Borrar el ejemplo para escribir otra historia retira también sus criterios
+                        if (!e.target.value.trim()) retirarCriteriosEjemplo()
+                        setFreeText(e.target.value)
+                      }}
                       onKeyDown={evaluarConEnter}
                       placeholder="Como estudiante quiero consultar mis notas para conocer mi promedio."
                       className="campo min-h-[8.5rem] resize-y text-[1.1875rem] leading-relaxed"

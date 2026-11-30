@@ -673,7 +673,9 @@ ${hallazgos.map((h, i) => `${i + 1}. [${h.severidad}] ${h.nombre}: ${h.mensaje} 
               </p>
             </div>
             <span className="badge bg-uts-morado/10 text-uts-morado border border-uts-morado/25 text-xs font-semibold">
-              {sugerencias_plantilla.length} Sugerencia(s) Disponible(s)
+              {sugerencias_plantilla.length === 1
+                ? '1 sugerencia disponible'
+                : `${sugerencias_plantilla.length} sugerencias disponibles`}
             </span>
           </div>
 
