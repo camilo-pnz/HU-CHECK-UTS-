@@ -85,7 +85,7 @@ def generar_sugerencias_plantilla(
             {
                 "id": "sug_canonico",
                 "tipo": "CANONICA",
-                "titulo": "Ordenar la historia: Como, quiero, para",
+                "titulo": "Una forma de escribirla",
                 "descripcion": "Pone primero quién lo pide, luego qué quiere y al final para qué.",
                 "texto_original": texto_historia,
                 "texto_sugerido": texto_canonico,
@@ -98,13 +98,19 @@ def generar_sugerencias_plantilla(
         # Intentar separar las acciones por conjunciones "y", "e", "además", o comas
         acciones_divididas = re.split(r"\s+(?:y|e|además|ademas)\s+|,\s*", accion)
         acciones_divididas = [a.strip() for a in acciones_divididas if len(a.strip()) > 3]
+        # Cada parte debe ser una acción (empieza por un infinitivo): «que la app sea fácil
+        # de usar» no es una historia aparte y daría «quiero fácil de usar».
+        es_accion = all(
+            re.match(r"[a-záéíóúñ]+(?:ar|er|ir)(?:se|lo|la|los|las|le|les)?\b", a, re.I)
+            for a in acciones_divididas
+        )
 
-        if len(acciones_divididas) >= 2:
+        if len(acciones_divididas) >= 2 and es_accion:
             historias_separadas: list[str] = []
+            # Se conserva el beneficio original; si la HU no lo tenía, no se inventa uno.
+            para = f" para {beneficio}" if beneficio else ""
             for i, act in enumerate(acciones_divididas, start=1):
-                historias_separadas.append(
-                    f"HU {i}: Como {rol_efectivo}, quiero {act} para {beneficio_efectivo}."
-                )
+                historias_separadas.append(f"HU {i}: Como {rol_efectivo}, quiero {act}{para}.")
             texto_dividido = "\n\n".join(historias_separadas)
 
             sugerencias.append(

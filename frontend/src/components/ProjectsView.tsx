@@ -1089,7 +1089,7 @@ export const ProjectsView: React.FC<Props> = ({ initialStoryDraft, onDraftUsed }
                           Valoración del docente
                         </h2>
                         <p className="mt-1 text-[0.9375rem] text-tinta-suave">
-                          Es la nota oficial; la del evaluador automático es una guía.
+                          Prevalece sobre el puntaje automático. Es orientadora: la calificación académica se registra por fuera de la herramienta.
                         </p>
                       </div>
                       {esDocenteOAdmin && (

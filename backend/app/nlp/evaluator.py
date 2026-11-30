@@ -151,7 +151,22 @@ def _load_ruleset() -> HURuleSet:
 
 def _n(cantidad: int, singular: str, plural: str) -> str:
     """«1 criterio» / «3 criterios»: concuerda el número con el sustantivo."""
-    return f"{cantidad} {singular if cantidad == 1 else plural}"
+    # Hasta diez se escribe con letras («un término vago», «dos términos vagos»).
+    palabras = (
+        "cero",
+        "un",
+        "dos",
+        "tres",
+        "cuatro",
+        "cinco",
+        "seis",
+        "siete",
+        "ocho",
+        "nueve",
+        "diez",
+    )
+    numero = palabras[cantidad] if 0 <= cantidad <= 10 else str(cantidad)
+    return f"{numero} {singular if cantidad == 1 else plural}"
 
 
 def _hallazgo(
@@ -1842,6 +1857,29 @@ def _conserva_accion(original: str, sugerido: str) -> bool:
     return len(raices_orig & _raices(sugerido)) / len(raices_orig) >= 0.6
 
 
+def _conserva_resultado(original: str, sugerido: str) -> bool:
+    """
+    Reescribir un criterio no puede cambiar lo que comprueba: los valores entre comillas,
+    los códigos (R-101), las cifras y las palabras del resultado deben seguir en la
+    cláusula Entonces (p. ej. el estado «Disponible» no se cambia por «un mensaje»).
+    """
+    datos = {d.lower().strip("\"'«»") for d in re.findall(r"[\"«][^\"»]+[\"»]", original)}
+    datos |= {
+        d.lower() for d in re.findall(r"\b[A-Za-z]{1,4}-?\d+\b|\b\d+(?:[.,]\d+)?\b", original)
+    }
+    sug = sugerido.lower()
+    if any(d not in sug for d in datos):
+        return False
+    m_res = re.search(
+        r"(?:\bentonces\b|\bel\s+sistema\b|\bse\s+muestra|\bdebe\b)(.*)$", original, re.I | re.S
+    )
+    m_ent = re.search(r"\bentonces\b(.*)$", sugerido, re.I | re.S)
+    if not (m_res and m_ent):
+        return True
+    raices_res = _raices(m_res.group(1))
+    return not raices_res or bool(raices_res & _raices(m_ent.group(1)))
+
+
 def _sugerencias_validas(
     sugerencias: list[dict[str, Any]],
     texto: str,
@@ -1903,6 +1941,10 @@ def _sugerencias_validas(
             r = evaluar(texto, nuevos)
             ok = (
                 limpio(r_ca)
+                and (
+                    accion == "AGREGAR_CRITERIO"
+                    or _conserva_resultado(sug.get("texto_original") or "", propuesto)
+                )
                 and r is not None
                 and r["scores_dimensiones"]["criterios_ac"] > scores.get("criterios_ac", 0.0)
             )

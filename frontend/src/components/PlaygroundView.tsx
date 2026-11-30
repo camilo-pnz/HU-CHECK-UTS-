@@ -18,6 +18,7 @@ import { HybridEvaluationView } from './HybridEvaluationView'
 import { ResultadoEvaluacion } from './ResultadoEvaluacion'
 import { Check, ChevronDown, Loader2, Minus, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { ALCANCE_RESUMEN_HACE, ALCANCE_RESUMEN_NO_HACE } from '../alcance'
+import { esOtraHistoria } from '../utils/historia'
 
 // Plantillas Rápidas de 1 Clic (Figma Presets)
 const QUICK_TEMPLATES = [
@@ -196,6 +197,8 @@ export const PlaygroundView: React.FC<Props> = () => {
   const [criteriosEjemplo, setCriteriosEjemplo] = useState<string[] | null>(
     QUICK_TEMPLATES[0].criteria
   )
+  // Texto del ejemplo cargado: si el usuario escribe otra historia, sus criterios no aplican
+  const [textoEjemplo, setTextoEjemplo] = useState(QUICK_TEMPLATES[0].text)
   const conservaCriteriosEjemplo =
     criteriosEjemplo !== null &&
     criteriaList.length === criteriosEjemplo.length &&
@@ -312,6 +315,7 @@ export const PlaygroundView: React.FC<Props> = () => {
     setFreeText(tmpl.text)
     setCriteriaList([...tmpl.criteria])
     setCriteriosEjemplo([...tmpl.criteria])
+    setTextoEjemplo(tmpl.text)
     setNlpResult(null)
     setAiResult(null)
     setCopilotResult(null)
@@ -323,6 +327,7 @@ export const PlaygroundView: React.FC<Props> = () => {
     setFreeText(preset.text)
     setCriteriaList(preset.criteria ? [...preset.criteria] : [])
     setCriteriosEjemplo(preset.criteria ? [...preset.criteria] : null)
+    setTextoEjemplo(preset.text)
     setNlpResult(null)
     setAiResult(null)
     setCopilotResult(null)
@@ -639,7 +644,7 @@ export const PlaygroundView: React.FC<Props> = () => {
                       value={freeText}
                       onChange={(e) => {
                         // Borrar el ejemplo para escribir otra historia retira también sus criterios
-                        if (!e.target.value.trim()) retirarCriteriosEjemplo()
+                        if (esOtraHistoria(e.target.value, textoEjemplo)) retirarCriteriosEjemplo()
                         setFreeText(e.target.value)
                       }}
                       onKeyDown={evaluarConEnter}

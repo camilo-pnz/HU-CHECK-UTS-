@@ -235,7 +235,7 @@ El botón **Asistente** de la barra superior (o **Alt + I**) abre el asistente. 
 ![Asistente de IA](capturas/14_asistente_ia.png)
 
 - La IA es **opcional**. Si no hay un proveedor de IA disponible (Ollama o Gemini), el asistente sigue funcionando con un **modo determinístico de contingencia** basado en reglas.
-- La calificación oficial siempre es la del motor de reglas. La IA **no puede subir** el puntaje más allá de un margen controlado.
+- El puntaje que cuenta es el del motor de reglas. La IA **no puede subir** el puntaje más allá de un margen controlado.
 - Hay un **límite de solicitudes por minuto** por usuario.
 
 ---
@@ -288,7 +288,7 @@ Al pulsar una historia se abre su detalle. Si desglosa un requerimiento, junto a
 - **Comparar versiones:** muestra cómo cambió la calidad respecto a la versión anterior.
 - **Historial:** lista todas las evaluaciones de la historia.
 - **Eliminar:** borra la historia (pide confirmación).
-- **Valoración del docente:** muestra la nota oficial, la banda, quién valoró y sus comentarios.
+- **Valoración del docente:** muestra la valoración orientadora, la banda, quién valoró y sus comentarios.
 
 ![Detalle de historia con valoración docente](capturas/19_detalle_historia.png)
 
@@ -382,7 +382,7 @@ Cada requerimiento muestra cuántas historias lo desglosan. Con **Editar** se ca
 
 ![Valoración experta del docente](capturas/24_valoracion_docente.png)
 
-La valoración docente es la **nota oficial** y el estudiante la ve en el detalle de su historia (sección 8.5).
+La valoración docente **prevalece sobre el puntaje automático** (no es una calificación académica) y el estudiante la ve en el detalle de su historia (sección 8.5).
 
 ### 9.5 Exportar reportes
 

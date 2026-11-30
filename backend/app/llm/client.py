@@ -39,7 +39,22 @@ from app.llm.prompt_safety import (
 
 def _n(cantidad: int, singular: str, plural: str) -> str:
     """«1 criterio» / «3 criterios»: concuerda el número con el sustantivo."""
-    return f"{cantidad} {singular if cantidad == 1 else plural}"
+    # Hasta diez se escribe con letras («un término vago», «dos términos vagos»).
+    palabras = (
+        "cero",
+        "un",
+        "dos",
+        "tres",
+        "cuatro",
+        "cinco",
+        "seis",
+        "siete",
+        "ocho",
+        "nueve",
+        "diez",
+    )
+    numero = palabras[cantidad] if 0 <= cantidad <= 10 else str(cantidad)
+    return f"{numero} {singular if cantidad == 1 else plural}"
 
 
 async def check_ollama_availability() -> tuple[bool, str]:

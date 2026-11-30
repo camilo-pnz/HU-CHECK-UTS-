@@ -426,50 +426,98 @@ def _generar_sugerencia_criterio(
     tiene_entonces: bool,
     clausulas: dict[str, Any],
 ) -> str:
-    """Construye una versión sugerida en formato Gherkin válido."""
+    """
+    Construye una versión Gherkin que conserva el contexto, la acción y el resultado que
+    escribió el usuario. Si alguno no se puede deducir del texto, devuelve «» (sin
+    sugerencia): un resultado de relleno («el sistema confirma la operación») cambiaría
+    lo que el criterio comprueba.
+    """
     if estado_bdd == "COMPLETO":
         return texto_original
 
     if estado_bdd == "NO_GHERKIN":
-        limpio = texto_original.strip().rstrip(".")
-        limpio_accion = re.sub(
-            r"^(?:el\s+sistema\s+debe|debe\s+permitir|se\s+debe|permitir\s+que)\s*",
-            "",
-            limpio,
-            flags=re.IGNORECASE,
-        )
-        return (
-            f"Dado que el usuario accede a la funcionalidad,\n"
-            f"Cuando ejecuta la acción de {limpio_accion.lower()},\n"
-            f"Entonces el sistema procesa la solicitud exitosamente y muestra un mensaje de confirmación."
-        )
+        return _prosa_a_gherkin(texto_original)
 
-    dado_text = clausulas.get("dado") or "el usuario está autenticado en el sistema"
-    cuando_text = clausulas.get("cuando") or "ejecuta la acción requerida"
-    entonces_text = (
-        clausulas.get("entonces") or "el sistema responde con éxito y actualiza los datos"
+    dado = (clausulas.get("dado") or "").strip().rstrip(",.")
+    cuando = (clausulas.get("cuando") or "").strip().rstrip(",.")
+    entonces = (clausulas.get("entonces") or "").strip().rstrip(".")
+
+    if not tiene_entonces and cuando:
+        # «cuando consulto su estado, el sistema muestra el estado Disponible»: el
+        # resultado venía dentro del Cuando.
+        partes = _PATRON_RESULTADO_EN_CUANDO.split(cuando, maxsplit=1)
+        if len(partes) == 3:
+            cuando, entonces = partes[0].strip().rstrip(","), (partes[1] + partes[2]).strip()
+    if not (cuando and entonces):
+        return ""
+    if not dado:
+        dado = "el usuario inició sesión"
+    return f"Dado que {dado}\nCuando {cuando}\nEntonces {entonces}"
+
+
+# «…, el sistema muestra …» o «…, se muestra …» dentro de una cláusula Cuando
+_PATRON_RESULTADO_EN_CUANDO = re.compile(
+    r",?\s+((?:el\s+sistema|la\s+aplicaci[oó]n|la\s+plataforma|se)\s+)", re.IGNORECASE
+)
+
+# Prosa del tipo «Al consultar la reserva R-101, el sistema debe mostrar el estado …»
+_PATRON_PROSA = re.compile(
+    r"^(?:al|cuando(?:\s+el\s+usuario)?)\s+(?P<verbo>[a-záéíóúñ]+(?:ar|er|ir))(?:se)?\s+"
+    r"(?P<objeto>.+?)\s*,?\s+(?P<sujeto>el\s+sistema|la\s+aplicaci[oó]n|la\s+plataforma)\s+"
+    r"(?:debe\s+|deberá\s+)?(?P<verbo_res>[a-záéíóúñ]+)\s+(?P<resto>.+)$",
+    re.IGNORECASE,
+)
+
+_IRREGULARES = {
+    "mostrar": "muestra",
+    "encontrar": "encuentra",
+    "contar": "cuenta",
+    "probar": "prueba",
+    "recordar": "recuerda",
+    "volver": "vuelve",
+    "devolver": "devuelve",
+    "cerrar": "cierra",
+    "pedir": "pide",
+    "elegir": "elige",
+    "seguir": "sigue",
+    "impedir": "impide",
+    "medir": "mide",
+    "sugerir": "sugiere",
+    "ver": "ve",
+    "ir": "va",
+    "poder": "puede",
+    "tener": "tiene",
+    "hacer": "hace",
+    "decir": "dice",
+    "poner": "pone",
+}
+
+
+def _tercera_persona(verbo: str) -> str:
+    """Infinitivo regular o frecuente a tercera persona: consultar → consulta."""
+    v = verbo.lower()
+    if v in _IRREGULARES:
+        return _IRREGULARES[v]
+    if v.endswith("ar"):
+        return v[:-2] + "a"
+    if v.endswith(("er", "ir")):
+        return v[:-2] + "e"
+    return v
+
+
+def _prosa_a_gherkin(texto: str) -> str:
+    m = _PATRON_PROSA.match(texto.strip().rstrip("."))
+    if not m:
+        return ""
+    objeto = m.group("objeto").strip().rstrip(",")
+    verbo_res = m.group("verbo_res")
+    if re.fullmatch(r"[a-záéíóúñ]+(?:ar|er|ir)", verbo_res, re.IGNORECASE):
+        verbo_res = _tercera_persona(verbo_res)
+    return (
+        f"Dado que existe {objeto}\n"
+        f"Cuando el usuario {_tercera_persona(m.group('verbo'))} {objeto}\n"
+        f"Entonces {m.group('sujeto').lower()} {verbo_res} {m.group('resto').strip()}"
     )
-
-    if not tiene_dado:
-        return (
-            f"Dado que {dado_text},\n"
-            f"Cuando {clausulas.get('cuando') or cuando_text},\n"
-            f"Entonces {clausulas.get('entonces') or entonces_text}."
-        )
-    elif not tiene_entonces:
-        return (
-            f"Dado que {clausulas.get('dado') or dado_text},\n"
-            f"Cuando {clausulas.get('cuando') or cuando_text},\n"
-            f"Entonces el sistema confirma la operación y actualiza la vista."
-        )
-    elif not tiene_cuando:
-        return (
-            f"Dado que {clausulas.get('dado') or dado_text},\n"
-            f"Cuando el usuario confirma la acción en pantalla,\n"
-            f"Entonces {clausulas.get('entonces') or entonces_text}."
-        )
-
-    return texto_original
 
 
 def analizar_criterios(

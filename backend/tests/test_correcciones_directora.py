@@ -95,6 +95,7 @@ def test_titulo_de_plantilla_claro() -> None:
     r = evaluate("Como estudiante para conocer mi promedio quiero ver mis notas", None)
     titulos = [s["titulo"] for s in r["sugerencias_plantilla"]]
     assert not any("Concur" in t or "Canónica" in t for t in titulos)
+    assert all("(s)" not in t for t in titulos)
 
 
 def test_contrasena_minima_de_8_en_el_servidor() -> None:
@@ -106,3 +107,50 @@ def test_contrasena_minima_de_8_en_el_servidor() -> None:
     assert client.post("/api/v1/auth/register", json=datos).status_code == 422
     datos["password"] = "abc12345"
     assert client.post("/api/v1/auth/register", json=datos).status_code in (200, 201)
+
+
+HU_RESERVA = (
+    "Como huésped quiero consultar el estado de mi reserva para saber si puedo usar la habitación."
+)
+
+
+def test_reescritura_conserva_el_resultado_del_criterio() -> None:
+    """Comentario 94: la sugerencia cambió «estado Disponible» por «mensaje de confirmación»."""
+    for criterio in (
+        "Dado que tengo la reserva R-101, cuando consulto su estado, "
+        "el sistema muestra el estado Disponible",
+        'Al consultar la reserva R-101 el sistema debe mostrar el estado "Disponible".',
+    ):
+        r = evaluate(HU_RESERVA, [criterio])
+        reescrituras = [
+            s for s in r["sugerencias_plantilla"] if s["accion"] == "REEMPLAZAR_CRITERIO"
+        ]
+        assert reescrituras, criterio
+        for s in reescrituras:
+            entonces = s["texto_sugerido"].split("Entonces", 1)[1]
+            assert "R-101" in s["texto_sugerido"]
+            assert "Disponible" in entonces
+            assert "confirma" not in entonces
+
+
+def test_dividir_no_produce_historias_sin_accion() -> None:
+    """Comentario 117: «quiero fácil de usar» y «obtener el valor y resultado esperado»."""
+    r = evaluate(
+        "Como estudiante quiero registrar mis materias y que la app sea fácil de usar "
+        "para organizar mi semestre",
+        None,
+    )
+    for s in r["sugerencias_plantilla"]:
+        assert "quiero fácil" not in s["texto_sugerido"]
+        assert "resultado esperado" not in s["texto_sugerido"]
+    r = evaluate("Como estudiante quiero registrar materias y descargar certificados", None)
+    for s in r["sugerencias_plantilla"]:
+        assert "resultado esperado" not in s["texto_sugerido"]
+
+
+def test_avisos_en_singular_y_plural() -> None:
+    uno = evaluate("Como estudiante quiero ver mis notas de forma fácil para estudiar", None)
+    dos = evaluate("Como estudiante quiero que la app sea rápida y bonita para estudiar", None)
+    msj = [h["mensaje"] for h in uno["hallazgos"] + dos["hallazgos"] if h["id_regla"] == "C001"]
+    assert any(m.startswith("Se encontró un término vago") for m in msj), msj
+    assert any(m.startswith("Se encontraron dos términos vagos") for m in msj), msj

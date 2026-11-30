@@ -61,9 +61,13 @@ def test_parse_criterio_no_gherkin():
     res = parse_criterio_bdd(criterio)
     assert res["es_gherkin"] is False
     assert res["estado_bdd"] == "NO_GHERKIN"
-    assert res["sugerencia_bdd"] is not None
-    assert "Dado que" in res["sugerencia_bdd"]
-    assert "Entonces" in res["sugerencia_bdd"]
+    # Desde la revisión de la directora no se inventa un resultado de relleno: si de la
+    # prosa no se deduce contexto, acción y resultado, no hay reescritura.
+    if res["sugerencia_bdd"]:
+        assert "Dado que" in res["sugerencia_bdd"]
+        assert "Entonces" in res["sugerencia_bdd"]
+        assert "10 dígitos" in res["sugerencia_bdd"]
+    assert "procesa la solicitud exitosamente" not in (res["sugerencia_bdd"] or "")
 
 
 def test_parse_criterio_terminos_vagos():

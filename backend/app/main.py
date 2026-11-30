@@ -58,7 +58,7 @@ app = FastAPI(
         "API para la evaluación inteligente de calidad de historias de usuario "
         "en proyectos académicos de software."
     ),
-    version="0.11.0",
+    version="0.11.1",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -103,7 +103,7 @@ async def health_check() -> dict:
         "status": "ok",
         # Estado de la base de datos: el frontend lo muestra como un led verde o rojo
         "base_datos": "activa" if bd_activa else "inactiva",
-        "version": "0.11.0",
+        "version": "0.11.1",
         "sprint": 11,
         "sprint_title": "Correcciones de la revisión de la directora",
         # El selector oculto de cuentas de prueba (Ctrl + Alt + -) solo funciona si está activo

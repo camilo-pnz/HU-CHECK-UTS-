@@ -38,6 +38,6 @@ describe('App', () => {
     expect(
       screen.getByRole('heading', { name: 'Qué hace y qué no hace el Constructor' })
     ).toBeInTheDocument()
-    expect(screen.getByText(/No reemplaza la nota del docente/)).toBeInTheDocument()
+    expect(screen.getByText(/No califica: la valoración del docente prevalece/)).toBeInTheDocument()
   })
 })

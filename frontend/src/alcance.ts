@@ -13,8 +13,8 @@ export const ALCANCE_NO_HACE: string[] = [
   'No gestiona sprints, tableros ni tiempos del equipo (no reemplaza a Jira o Trello).',
   'No estima puntos de historia ni tiempos de desarrollo.',
   'No genera código, diseños ni casos de prueba ejecutables.',
-  'No reemplaza la nota del docente: la valoración oficial siempre es la suya.',
-  'No depende de la IA: el asistente es opcional y la evaluación oficial la hace el motor de reglas.',
+  'No califica: la valoración del docente prevalece sobre el puntaje y la nota académica se registra por fuera.',
+  'No depende de la IA: el asistente es opcional y el puntaje lo calcula el motor de reglas.',
   'No evalúa historias escritas en idiomas distintos del español.',
 ]
 
