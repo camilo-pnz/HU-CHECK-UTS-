@@ -624,3 +624,33 @@ En el conjunto de control v1 la v3 obtiene MAE 5.87, Pearson 0.910 y 78.3 % de a
 - **Nuevo prompt de IA:** envuelva los datos del usuario con `dato()` y valide la salida con `texto_seguro`, `lista_segura` y `puntaje_seguro`.
 - **Nuevo endpoint de proyecto:** use siempre las funciones de `permisos.py`; no reimplemente la regla.
 - **Bases creadas antes de una migración:** `init_db()` agrega de forma defensiva las columnas nuevas de `user_stories` (`last_editor_id`, `requirement_id`) y de `acceptance_criteria`. Aun así, aplique `alembic upgrade head` en cada entorno.
+
+## Licencias de terceros
+
+Componentes principales reutilizados por el prototipo y su licencia, leída de los metadatos de los paquetes instalados (versión 0.11.1, 30/11/2026). El código propio del prototipo es obra de los autores.
+
+| Componente | Versión | Licencia | Uso en el prototipo |
+|---|---|---|---|
+| FastAPI | 0.115.5 | MIT | API REST |
+| Uvicorn | 0.30.6 | BSD-3-Clause | Servidor ASGI |
+| Pydantic | 2.9.2 | MIT | Validación de datos |
+| SQLAlchemy | 2.0.36 | MIT | Acceso a la base de datos |
+| Alembic | 1.13.3 | MIT | Migraciones |
+| psycopg2-binary | 2.9.10 | LGPL con excepciones | Conexión a PostgreSQL |
+| bcrypt | 5.0.0 | Apache-2.0 | Cifrado de contraseñas |
+| python-jose | 3.3.0 | MIT | Tokens JWT |
+| spaCy | 3.7.6 | MIT | Procesamiento del lenguaje |
+| Modelo es_core_news_md | 3.7.0 | GNU GPL 3.0 | Modelo de español de spaCy |
+| sentence-transformers | 3.1.1 | Apache-2.0 | Similitud semántica |
+| Modelo paraphrase-multilingual-MiniLM-L12-v2 | (Hugging Face) | Apache-2.0 | Embeddings de oraciones |
+| transformers | 4.57.6 | Apache-2.0 | Dependencia de sentence-transformers |
+| openpyxl | 3.1.5 | MIT | Exportes a Excel |
+| React y React DOM | 18.3.1 | MIT | Interfaz |
+| Vite | 6.4.6 | MIT | Compilación del frontend |
+| Tailwind CSS | 3.4.19 | MIT | Estilos |
+| Zustand | 5.0.15 | MIT | Estado de la interfaz |
+| TanStack Query | 5.103.2 | MIT | Consultas a la API |
+| Axios | 1.20.0 | MIT | Cliente HTTP |
+| Lucide React | 1.52.0 | ISC | Iconos |
+
+El modelo `es_core_news_md` se distribuye bajo GPL 3.0; como el código del prototipo es público, su uso dentro de la imagen Docker es compatible con esa licencia.
