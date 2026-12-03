@@ -1,7 +1,7 @@
 # HU-CHECK UTS
 
 > **Herramienta inteligente para la evaluación de calidad de historias de usuario en proyectos académicos de software.**  
-> Universidad de Trabajo Social (UTS) — Trabajo de Grado 2026-2.
+> Universitaria Tecnológica de Santander (UTS).
 
 ---
 
@@ -146,4 +146,4 @@ Una vez levantado el backend, la documentación interactiva está disponible en:
 
 ---
 
-*HU-CHECK UTS © 2026 — Universitaria Tecnologica de Santander. Proyecto académico.*
+*HU-CHECK UTS © 2026 — Universitaria Tecnológica de Santander.*
