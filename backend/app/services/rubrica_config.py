@@ -3,7 +3,7 @@ Administración de la rúbrica activa (Sprint 10, opción A).
 
 El administrador puede elegir qué versión calibrada de la rúbrica está activa y apagar o
 encender reglas. No puede editar topes ni pesos: esos valores vienen de la calibración con
-el Gold Standard (ver CLAUDE.md). Cada cambio queda en la bitácora rubric_changes.
+el Gold Standard (ver docs/DOCUMENTACION_TECNICA.md). Cada cambio queda en la bitácora rubric_changes.
 """
 
 from __future__ import annotations

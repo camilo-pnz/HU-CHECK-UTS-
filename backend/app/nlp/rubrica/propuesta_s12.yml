@@ -10,7 +10,7 @@
 #   v2   MAE 6.641 -> 6.581   banda 83.3 % -> 83.3 %   2 HU cambian (más cerca del juicio humano)
 #   test MAE 6.638 -> 6.588   banda 81.7 % -> 81.7 %   0 falsos positivos
 # Para activarlas: copiar cada regla a su dimensión en la rúbrica activa y seguir el
-# procedimiento de CLAUDE.md (tope de catálogo y reajuste con scripts/calibrar_rubrica.py).
+# procedimiento de calibración documentado (tope de catálogo y reajuste con scripts/calibrar_rubrica.py).
 dimensiones:
   criterios_ac:
     reglas:

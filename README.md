@@ -146,13 +146,4 @@ Una vez levantado el backend, la documentación interactiva está disponible en:
 
 ---
 
-## Equipo
-
-| Rol | Enfoque |
-|---|---|
-| Estudiante 1 | Frontend, UX, paneles, pruebas de interfaz |
-| Estudiante 2 | API, modelo de datos, motor NLP, pruebas de backend |
-
----
-
 *HU-CHECK UTS © 2026 — Universitaria Tecnologica de Santander. Proyecto académico.*

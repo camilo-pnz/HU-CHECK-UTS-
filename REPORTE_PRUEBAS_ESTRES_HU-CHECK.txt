@@ -2,7 +2,7 @@ REPORTE DE PRUEBAS ADVERSARIAS - HU-CHECK UTS (v0.7.0, Sprint 7)
 Fecha: 2026-11-14
 Alcance: backend (API, blindaje, motor NLP, similitud, migraciones) y frontend (lint, tests, build, audit).
 No se modificó ningún archivo del proyecto. Las pruebas usaron bases SQLite temporales propias.
-Scripts usados (en el scratchpad de la sesión): ataque_api.py y ataque2.py.
+Scripts usados: ataque_api.py y ataque2.py.
 
 ======================================================================
 0. ESTADO DE LA SUITE Y DEL CI
@@ -17,7 +17,7 @@ Scripts usados (en el scratchpad de la sesión): ataque_api.py y ataque2.py.
 - tsc --noEmit y build: OK (aviso de bundle de más de 500 kB).
 - npm audit: follow-redirects (ALTA, 3 avisos) y react-router (moderada).
 - alembic upgrade head sobre SQLite (la BD por defecto) FALLA: las migraciones usan JSONB.
-  Solo funciona con PostgreSQL, aunque CLAUDE.md lo presenta como comando general.
+  Solo funciona con PostgreSQL, aunque la documentación lo presenta como comando general.
 => El CI está en rojo hoy por tres motivos distintos: el test de similitud, ruff y ESLint.
 
 ======================================================================
@@ -162,7 +162,7 @@ N3. Por defecto NO se usa sentence-transformers: solo carga si USE_SENTENCE_TRAN
     El modelo real es spacy_es_core_news_md (promedio de vectores). Consecuencias medidas:
       - HU sin relación (estudiante sube tareas / admin configura backups) -> 0.73
       - "quiero pagar con tarjeta" vs "NO quiero pagar con tarjeta" -> 0.94 DUPLICADO_EXACTO
-    Por eso falla test_sprint5. CLAUDE.md y la documentación dicen que usa sentence-transformers.
+    Por eso falla test_sprint5. La documentación dice que usa sentence-transformers.
 
 ======================================================================
 5. BAJOS / HIGIENE

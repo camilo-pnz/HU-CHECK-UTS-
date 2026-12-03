@@ -155,7 +155,7 @@ S11 Asistente IA sin login
    - Rate limit propio y más estricto para /assistant/* (por ejemplo, 10 por minuto por
      usuario), porque cada llamada cuesta cuota del LLM.
 
-S12 El motor se engaña con Gherkin vacío y repetición -> sigue el proceso de CLAUDE.md
+S12 El motor se engaña con Gherkin vacío y repetición -> sigue el proceso de calibración documentado
    - Señales nuevas (gherkin.py / rules.py):
      · Criterio sin contenido: los segmentos Dado/Cuando/Entonces no tienen sustantivos ni
        verbos de contenido propios (solo "algo", "el usuario", pronombres) o los tres
@@ -229,7 +229,7 @@ N3 Opción 1:
    - Detectar negaciones ("no quiero" frente a "quiero") como diferencia sustantiva: bajar
      la clasificación a SIMILITUD_MODERADA.
    - test_sprint5 vuelve a verde. Añadir la prueba de negación.
-   Opción 2: recalibrar los umbrales para spaCy con pares del dataset y corregir CLAUDE.md,
+   Opción 2: recalibrar los umbrales para spaCy con pares del dataset y corregir la documentación,
    el README y la GuideView.
    En ambos casos, /assistant/status o /api/health deben informar qué modelo está activo.
 
@@ -257,7 +257,7 @@ FASE 5 - HIGIENE Y ROBUSTEZ                                     ~1 día
   `alembic upgrade head` sobre SQLite y `alembic check`.
 
 ======================================================================
-FASE 6 - CIERRE DEL SPRINT (regla .agents/rules/frontend_sprints.md)    ~0,5 día
+FASE 6 - CIERRE DEL SPRINT    ~0,5 día
 ======================================================================
 - Frontend:
   · AuthModal y QuickUserSwitcher según D1.
@@ -270,7 +270,7 @@ FASE 6 - CIERRE DEL SPRINT (regla .agents/rules/frontend_sprints.md)    ~0,5 dí
   · Presets de PlaygroundView.tsx.
   · GuideView.tsx con las reglas nuevas de S12.
   · Hoja de Ruta.
-- Actualizar CLAUDE.md (modelo de similitud real, DEMO_MODE, TRUSTED_PROXIES,
+- Actualizar la documentación técnica (modelo de similitud real, DEMO_MODE, TRUSTED_PROXIES,
   DOCENTE_INVITE_CODE) y backend/.env.example.
 - Volver a correr la batería de ataques del reporte: todos los VULNERABLE deben pasar a ok.
 

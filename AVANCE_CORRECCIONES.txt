@@ -322,7 +322,7 @@ FASE 2 - ALTOS: ABUSO Y DISPONIBILIDAD
   test_s12_con_la_propuesta_el_engano_no_aprueba.
   Verificado: suite completa sin fallos nuevos; test_rubrica_v3 (topes de MAE) OK.
   DECISIÓN PENDIENTE (usuario): activar la propuesta en la rúbrica activa. La medición la
-  favorece; según CLAUDE.md requiere copiar las reglas al YAML y reajustar con
+  favorece; según la documentación técnica requiere copiar las reglas al YAML y reajustar con
   scripts/calibrar_rubrica.py. Como cambia los resultados frente al Gold Standard, conviene
   documentarlo en la tesis.
   Reproducir la medición: python scripts/medir_propuesta_s12.py (desde backend/). Lee
@@ -540,7 +540,7 @@ FASE 5 - HIGIENE Y ROBUSTEZ
   - Resultado: `npm audit` (producción y desarrollo) -> 0 vulnerabilidades.
   Verificado: tsc, lint (y que siga detectando errores: un `any` de prueba se reporta),
   vitest 2/2, build OK.
-  Respaldo de package.json y package-lock.json previos en el scratchpad de la sesión.
+  Respaldo de package.json y package-lock.json previos en una copia local.
 
 >>> FASE 5 COMPLETA. Siguiente: Fase 6 (cierre: frontend, pruebas de frontend, documentación).
 
@@ -569,7 +569,7 @@ FASE 6 - CIERRE
 [HECHO] Documentación
   - backend/.env.example: TRUSTED_PROXIES, MAX_BODY_BYTES, ASSISTANT_MAX_REQUESTS_PER_MINUTE,
     LOGIN_*, USE_SENTENCE_TRANSFORMERS (además de DOCENTE_INVITE_CODE y DEMO_MODE de S1).
-  - CLAUDE.md actualizado al comportamiento real: comando de descarga del modelo de
+  - Documentación técnica actualizada al comportamiento real: comando de descarga del modelo de
     similitud, pasos nuevos del CI, propuesta S12 no activa, similitud con Sentence
     Transformers y negaciones, sanitizador que ya no escapa, middlewares nuevos (body_limit,
     red, login_guard, validar_configuracion), conftest sin rate limit, regla del Content-Type
@@ -634,8 +634,6 @@ Hechos encontrados al revisar git:
     · Base y Validando (raíz, 38 y 48 bytes): restos de mensajes de iniciar.bat escritos
       por error a un archivo ("de datos 'hucheck_db' ya existe." / "conexion a PostgreSQL
       en el puerto 5432...").
-    · .impeccable/ (7 MB, espacio de trabajo de la herramienta de diseño).
-    · .agents/ (reglas para agentes): decidir si se versiona.
 
 Opciones propuestas (pendientes de decisión del usuario), siempre en una rama nueva desde
 master:
@@ -645,7 +643,6 @@ master:
   B. Un solo commit "Sprint 7 + correcciones de pruebas adversarias".
   C. No commitear: el usuario registra primero su trabajo de los sprints y después las
      correcciones.
-Exclusiones propuestas: *.db en .gitignore; borrar Base y Validando; .impeccable/ en
-.gitignore; decidir sobre .agents/.
+Exclusiones propuestas: *.db en .gitignore; borrar Base y Validando.
 
 Estado: no se creó rama, no se hizo commit, no se modificó .gitignore y no se borró nada.

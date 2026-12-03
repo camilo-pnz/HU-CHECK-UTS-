@@ -65,7 +65,6 @@ logs/
 /Validando
 
 # Artefactos de diseño locales
-.impeccable/
 
 # Valoración experta: la clave con la salida del motor no se publica
 docs/validacion_expertos/clave_privada.xlsx
