@@ -2,6 +2,7 @@
 
 **Versión probada:** 0.10.0 (Sprint 10) · **Rúbrica:** v3 (2.0.0) · **Fecha de ejecución:** 27 y 28 de noviembre de 2026
 **Entorno:** Windows 11, Python 3.12.10, Node.js 24.19, PostgreSQL local, Google Chrome (Playwright)
+**Autores:** Juan Camilo Pinzón Jaimes y Wilson Yair Forero Ferreira
 
 ---
 

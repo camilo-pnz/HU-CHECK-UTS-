@@ -17,8 +17,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Nombre de la imagen en minúsculas
-        run: echo "IMAGEN=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      # Docker exige minúsculas y que el nombre no termine en guion, punto o guion bajo
+      # (el repositorio se llama HU-CHECK-UTS-, así que la imagen queda como hu-check-uts).
+      - name: Nombre de la imagen
+        run: |
+          nombre="${GITHUB_REPOSITORY,,}"
+          nombre="$(printf '%s' "$nombre" | sed -E 's/[-._]+$//')"
+          echo "IMAGEN=ghcr.io/${nombre}" >> "$GITHUB_ENV"
 
       - uses: docker/setup-buildx-action@v3
 

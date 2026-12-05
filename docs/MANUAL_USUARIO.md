@@ -2,6 +2,7 @@
 
 **Versión del sistema:** 0.8.0 (Sprint 8) · **Fecha:** noviembre de 2026
 **Proyecto:** Trabajo de Grado · Unidades Tecnológicas de Santander
+**Autores:** Juan Camilo Pinzón Jaimes y Wilson Yair Forero Ferreira
 
 ---
 

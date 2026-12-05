@@ -1,6 +1,7 @@
 # Documentación técnica — HU-CHECK UTS
 
 **Versión:** 0.10.0 (Sprint 10) · **Rúbrica activa:** v3 (2.0.0) · **Fecha:** noviembre de 2026
+**Autores:** Juan Camilo Pinzón Jaimes y Wilson Yair Forero Ferreira
 
 ---
 

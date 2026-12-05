@@ -28,10 +28,11 @@ Cada push a `main` vuelve a compilarla (`.github/workflows/imagen.yml`).
 
 1. Cada push a `main` ejecuta el workflow **Imagen Docker** (pestaña **Actions**). La primera vez
    tarda unos 15 minutos.
-2. Cuando termine, en el perfil de GitHub abra **Packages → test-uts-check → Package settings →
+2. Cuando termine, en el perfil de GitHub abra **Packages → hu-check-uts → Package settings →
    Change visibility → Public**. Así Azure la descarga sin credenciales.
 
-La imagen queda en `ghcr.io/camilo-pnz/test-uts-check:latest`.
+La imagen queda en `ghcr.io/camilo-pnz/hu-check-uts:latest`. El nombre sale del repositorio en
+minúsculas y sin el guion final, porque Docker no acepta nombres que terminen en guion.
 
 ## 3. Azure App Service
 
@@ -49,7 +50,7 @@ La imagen queda en `ghcr.io/camilo-pnz/test-uts-check:latest`.
    - **Origen de la imagen:** Otros registros de contenedor
    - **Tipo de acceso:** Público
    - **URL del servidor del registro:** `https://ghcr.io`
-   - **Imagen y etiqueta:** `camilo-pnz/test-uts-check:latest`
+   - **Imagen y etiqueta:** `camilo-pnz/hu-check-uts:latest`
 4. **Revisar y crear → Crear.**
 5. En el recurso creado: **Configuración → Variables de entorno → Configuración de la aplicación**
    y agregue:

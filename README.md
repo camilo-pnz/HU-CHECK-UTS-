@@ -146,4 +146,14 @@ Una vez levantado el backend, la documentación interactiva está disponible en:
 
 ---
 
+## Autores
+
+- Juan Camilo Pinzón Jaimes
+- Wilson Yair Forero Ferreira
+
+Trabajo de grado de la Tecnología en Desarrollo de Sistemas Informáticos, dirigido por la Mg. Laura
+Cristina Duarte Quintero.
+
+---
+
 *HU-CHECK UTS © 2026 — Universitaria Tecnológica de Santander.*
